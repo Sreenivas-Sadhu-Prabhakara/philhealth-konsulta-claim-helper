@@ -1,0 +1,266 @@
+{
+  "version": "working-interpretation-1",
+  "notice": "This requirement set is this tool's working interpretation of what a PhilHealth Konsulta claim package has to contain. It is NOT a copy of any PhilHealth issuance. Verify against the current PhilHealth Konsulta circular, and against what your own PhilHealth regional office asks of your facility, before you submit anything. Every requirement below carries its own status: 'cited' means a named instrument is quoted against it, 'unverified' means this tool could not source it and you are looking at an assumption. Edit this file to match the requirements you were actually given.",
+  "reviewedOn": "",
+  "reviewedBy": "",
+  "serviceCategories": [
+    { "id": "consultation", "label": "Consultation / visit", "status": "unverified" },
+    { "id": "screening", "label": "Screening, assessment or counselling", "status": "unverified" },
+    { "id": "laboratory", "label": "Laboratory or diagnostic test", "status": "unverified" },
+    { "id": "medicine", "label": "Medicine dispensed", "status": "unverified" },
+    { "id": "referral", "label": "Referral out", "status": "unverified" },
+    { "id": "other", "label": "Something else", "status": "unverified" }
+  ],
+  "requirements": [
+    {
+      "id": "pin",
+      "field": "pin",
+      "group": "Who the claim is for",
+      "label": "PhilHealth Identification Number (PIN)",
+      "kind": "digits",
+      "digits": 12,
+      "severity": "blocking",
+      "status": "unverified",
+      "sensitive": true,
+      "help": "The PIN is widely published as twelve digits, and this tool counts twelve by default. The length, the separators and any check-digit rule are not asserted here: confirm them against the current circular and change the digit count in this file if your office tells you otherwise. Separators you type are kept exactly as you typed them and only ignored while counting."
+    },
+    {
+      "id": "familyName",
+      "field": "familyName",
+      "group": "Who the claim is for",
+      "label": "Family name",
+      "kind": "present",
+      "severity": "blocking",
+      "status": "unverified",
+      "help": "A claim has to say who it is for. The exact name fields a Konsulta submission carries, and how they are split, are not asserted here."
+    },
+    {
+      "id": "givenName",
+      "field": "givenName",
+      "group": "Who the claim is for",
+      "label": "Given name",
+      "kind": "present",
+      "severity": "blocking",
+      "status": "unverified",
+      "help": "As above. Whatever you type is stored and exported byte for byte, including accents and hyphens."
+    },
+    {
+      "id": "middleName",
+      "field": "middleName",
+      "group": "Who the claim is for",
+      "label": "Middle name",
+      "kind": "present",
+      "severity": "advisory",
+      "status": "unverified",
+      "help": "Philippine forms usually ask for a middle name, and a member record without one is often the one that cannot be matched. Advisory here because this tool cannot confirm it is mandatory, and because some members genuinely have none."
+    },
+    {
+      "id": "suffix",
+      "field": "suffix",
+      "group": "Who the claim is for",
+      "label": "Suffix (Jr, III)",
+      "kind": "present",
+      "severity": "advisory",
+      "status": "unverified",
+      "help": "Only where the member has one. Flagged as advisory so a missing suffix is never treated as an incomplete record."
+    },
+    {
+      "id": "sex",
+      "field": "sex",
+      "group": "Who the claim is for",
+      "label": "Sex",
+      "kind": "one_of",
+      "options": ["Female", "Male"],
+      "severity": "blocking",
+      "status": "unverified",
+      "help": "The two values PhilHealth forms are generally printed with. Change the options in this file if the form you were given differs."
+    },
+    {
+      "id": "birthDate",
+      "field": "birthDate",
+      "group": "Who the claim is for",
+      "label": "Date of birth",
+      "kind": "date_not_future",
+      "severity": "blocking",
+      "status": "unverified",
+      "help": "Needed to identify the member and to work out which age-dependent profiling items apply."
+    },
+    {
+      "id": "membershipCategory",
+      "field": "membershipCategory",
+      "group": "Who the claim is for",
+      "label": "Membership category as the member stated it",
+      "kind": "present",
+      "severity": "advisory",
+      "status": "unverified",
+      "help": "Free text on purpose. PhilHealth's membership categories are renamed and restructured from time to time, so this tool ships no list of them and asserts nothing about which category qualifies for what. Write down what the member told you and what their MDR says."
+    },
+    {
+      "id": "contact",
+      "field": "contact",
+      "group": "Who the claim is for",
+      "label": "Contact number",
+      "kind": "present",
+      "severity": "advisory",
+      "status": "unverified",
+      "help": "Advisory. Many members have no number, and refusing a claim over it would be this tool inventing a rule."
+    },
+    {
+      "id": "address",
+      "field": "address",
+      "group": "Who the claim is for",
+      "label": "Address",
+      "kind": "present",
+      "severity": "advisory",
+      "status": "unverified",
+      "help": "Advisory, for the same reason."
+    },
+    {
+      "id": "registeredOn",
+      "field": "registeredOn",
+      "group": "Who the claim is for",
+      "label": "Date the member registered with this facility",
+      "kind": "date_not_future",
+      "severity": "blocking",
+      "status": "unverified",
+      "help": "Konsulta runs on a member being registered with one accredited provider. The registration mechanics, the effective dates and any transfer rules are PhilHealth's and are not reimplemented here: this is simply the date your facility recorded."
+    },
+    {
+      "id": "privacyConsent",
+      "field": "privacyConsent",
+      "group": "Consent and data handling",
+      "label": "The member was told how this facility handles their health data, and agreed",
+      "kind": "one_of",
+      "options": ["recorded"],
+      "severity": "blocking",
+      "status": "cited",
+      "source": "Republic Act No. 10173 (Data Privacy Act of 2012)",
+      "help": "The Data Privacy Act of 2012 treats information about an individual's health as sensitive personal information and restricts its processing; consent is one of the lawful bases for processing it. The only answer that satisfies this requirement is 'recorded': leave it blank until your facility has actually obtained and filed the consent, and the claim will read as incomplete until then. This tool records only that it was obtained — it does not hold the consent document, and it does not interpret the Act for you. The Act's own text, and your facility's own privacy notice, govern."
+    },
+    {
+      "id": "attendingProvider",
+      "field": "",
+      "group": "The visit",
+      "label": "Health care professional who saw the member",
+      "kind": "present",
+      "severity": "blocking",
+      "status": "unverified",
+      "help": "Name and, if you have it, the PRC licence number of whoever actually saw the member. What identifier a Konsulta submission wants for the attending professional is not asserted here."
+    },
+    {
+      "id": "heightCm",
+      "field": "",
+      "group": "Profiling: measurements",
+      "label": "Height in centimetres",
+      "kind": "present",
+      "severity": "blocking",
+      "status": "unverified",
+      "help": "Primary-care profiling collects height and weight, and the pair is what a body-mass index is worked out from. That this tool treats both as blocking is this tool's assumption, not a sourced requirement."
+    },
+    {
+      "id": "weightKg",
+      "field": "",
+      "group": "Profiling: measurements",
+      "label": "Weight in kilogrammes",
+      "kind": "present",
+      "severity": "blocking",
+      "status": "unverified",
+      "help": "As above."
+    },
+    {
+      "id": "bpSystolic",
+      "field": "",
+      "group": "Profiling: measurements",
+      "label": "Blood pressure, systolic",
+      "kind": "present",
+      "severity": "blocking",
+      "status": "unverified",
+      "minAge": 20,
+      "help": "Applied from age 20 by default. The age at which blood pressure becomes a required profiling item is this tool's assumption: change minAge in this file, or set it to nought to require it for everybody."
+    },
+    {
+      "id": "bpDiastolic",
+      "field": "",
+      "group": "Profiling: measurements",
+      "label": "Blood pressure, diastolic",
+      "kind": "present",
+      "severity": "blocking",
+      "status": "unverified",
+      "minAge": 20,
+      "help": "As above."
+    },
+    {
+      "id": "pastMedicalHistory",
+      "field": "",
+      "group": "Profiling: history",
+      "label": "Past medical history",
+      "kind": "present",
+      "severity": "advisory",
+      "status": "unverified",
+      "help": "Advisory. Write 'none reported' rather than leaving it blank, so a blank always means nobody asked."
+    },
+    {
+      "id": "familyHistory",
+      "field": "",
+      "group": "Profiling: history",
+      "label": "Family history",
+      "kind": "present",
+      "severity": "advisory",
+      "status": "unverified",
+      "help": "Advisory, same reasoning."
+    },
+    {
+      "id": "socialHistory",
+      "field": "",
+      "group": "Profiling: history",
+      "label": "Personal and social history (smoking, alcohol, activity)",
+      "kind": "present",
+      "severity": "advisory",
+      "status": "unverified",
+      "help": "Advisory, same reasoning."
+    },
+    {
+      "id": "allergies",
+      "field": "",
+      "group": "Profiling: history",
+      "label": "Known allergies",
+      "kind": "present",
+      "severity": "advisory",
+      "status": "unverified",
+      "help": "Advisory for the claim, and important for the patient. A blank here is not the same as 'no known allergies' and this tool will not read it as one."
+    },
+    {
+      "id": "riskAssessment",
+      "field": "",
+      "group": "Profiling: history",
+      "label": "Risk assessment carried out",
+      "kind": "one_of",
+      "options": ["done", "not done"],
+      "severity": "advisory",
+      "status": "unverified",
+      "help": "Whether the facility's own risk screening was done at this visit. Which instrument, and whether Konsulta requires a particular one, is not asserted here."
+    },
+    {
+      "id": "consultationService",
+      "field": "",
+      "group": "What was rendered",
+      "label": "At least one consultation or visit in the claim period",
+      "kind": "service_in",
+      "categories": ["consultation"],
+      "severity": "blocking",
+      "status": "unverified",
+      "help": "A claim with no visit in it is this tool's idea of obviously incomplete, not a rule it read anywhere."
+    },
+    {
+      "id": "screeningService",
+      "field": "",
+      "group": "What was rendered",
+      "label": "At least one screening, assessment or counselling entry",
+      "kind": "service_in",
+      "categories": ["screening"],
+      "severity": "advisory",
+      "status": "unverified",
+      "help": "Advisory. What the Konsulta package actually covers — which screenings, which laboratory tests, which medicines — is set by PhilHealth and is deliberately not listed in this tool. Nothing here is a benefit schedule."
+    }
+  ]
+}

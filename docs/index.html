@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>PhilHealth Konsulta Claim Helper · Open MSME</title>
+<meta name="description" content="A free, single-binary tool for PhilHealth Konsulta provider clinics: register members, record profiling data and rendered services, check a claim package for completeness against an editable requirement set that says what is sourced and what is not, and export exactly what was entered. Runs offline on your own machine.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Konsulta Claim Helper <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Primary care · Philippines</p>
+    <h1>Konsulta member records, rendered services and the claim package</h1>
+    <p class="lede">A clinic registers a member, profiles them, sees them, and then has to show that the package is complete. This keeps all of it in one append-only local register and checks the claim against a requirement set that says, on every single line, whether it is sourced or whether it is this tool's own reading of the package.</p>
+    <div class="who">
+      <span class="pill">PhilHealth Konsulta provider clinics</span>
+      <span class="pill reg">RA 11223 · RA 10173</span>
+      <span class="pill">One binary, offline, on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <div class="note">
+      <p><strong>Read this first.</strong> The requirement set this tool checks a claim against is <strong>this tool's own working interpretation</strong> of the PhilHealth Konsulta package. It is not a copy of any PhilHealth issuance. Of the 24 requirements it ships with, <strong>one quotes a named instrument and twenty-three could not be sourced</strong> — and every one of them says which, on the form, in the finding, in the exported file and in the rule set listing.</p>
+      <p>There is <strong>no circular number, no package rate and no benefit schedule anywhere in this tool</strong>, because none could be confirmed. Verify the requirement set against the current PhilHealth Konsulta circular, and against what your own PhilHealth regional office asks of your facility, before you submit anything.</p>
+    </div>
+
+    <h2>What it does</h2>
+
+    <p><strong>It registers members, from the rule set.</strong> The registration form is drawn from the same editable requirement file the completeness check reads, so there is one list and not two: no field on the form that no rule knows about, and no rule about a field the form never asks for. Each field carries its own standing — sourced, or unverified — and the note that explains where it came from.</p>
+
+    <p><strong>It records what was rendered.</strong> A visit, a screening, a laboratory test, a medicine dispensed, a referral out: the date, your own code if you were given one, a quantity, a note, and optionally the amount you are claiming for it. This tool ships no PhilHealth rate of any kind, so every peso figure in it is one you typed.</p>
+
+    <p><strong>It checks the claim package, and explains itself.</strong> This is the part that matters. A verdict of "incomplete" is never a bare red cross: every requirement produces a finding that names the requirement, says exactly what about the record failed it, and carries where the requirement came from — either the instrument quoted against it, or the plain statement that this tool could not source it and the clinic is looking at an assumption.</p>
+
+    <pre>OUTSTANDING — THESE BLOCK THE CLAIM (1)
+
+  At least one consultation or visit in the claim period   [blocking] [unverified]
+  none of the 1 services in this claim is a Consultation / visit
+  Unverified: this tool could not source this requirement. It is this tool's working
+  interpretation of the Konsulta package — check it against the current PhilHealth
+  Konsulta circular, and edit the requirement set if it is wrong.
+
+12 of the 24 requirements checked here could block a claim and are ones this tool
+could not source. Verify this set against the current PhilHealth Konsulta circular
+before submitting anything.</pre>
+
+    <p>A <em>complete</em> verdict carries exactly the same warning, and the same count, because "complete" here means complete against this requirement set and nothing else. It is not approval, not eligibility, and not a prediction of what PhilHealth will accept.</p>
+
+    <p><strong>It exports what was entered, and only what was entered.</strong> One JSON file with the member record, the claimed services, the completeness report and the trail of entries behind them. Nothing is trimmed, re-cased, re-spaced or reformatted on the way out: <code>de la  Cruz</code> stays <code>de la  Cruz</code> with both spaces, and a number typed <code>01-234567890-1</code> exports with its separators. The export reads back and re-encodes byte for byte, and there is a test that says so.</p>
+
+    <h2>Who it's for</h2>
+    <p>Small primary-care clinics accredited as <strong>PhilHealth Konsulta package providers</strong>, and the staff who do the registering, the profiling and the paperwork — usually the same people who see the patients. It assumes no compliance officer, no server and no internet connection.</p>
+
+    <h2>The rules it implements</h2>
+
+    <h3>The one thing it quotes</h3>
+    <p>A member's PIN and their profiling answers are information about a named person's health. The <strong>Data Privacy Act of 2012 (Republic Act No. 10173)</strong> treats information about an individual's health as sensitive personal information and restricts its processing; consent is one of the lawful bases for processing it. The tool therefore carries one sourced requirement — that the facility obtained and filed the member's consent — and treats the data itself accordingly: local, owner-only, never logged, never in a file name.</p>
+    <p>The tool records <em>that</em> the consent was obtained. It does not hold the consent document, and it does not interpret the Act for you.</p>
+
+    <h3>The statute Konsulta sits under</h3>
+    <p>Konsulta is PhilHealth's primary-care benefit, and PhilHealth operates under the <strong>Universal Health Care Act (Republic Act No. 11223)</strong>. The Act is named here and in the interface for that reason. <strong>No section of it is quoted and no rule in this tool is derived from it</strong>, because the detail of what a Konsulta claim must contain is set by PhilHealth's own issuances rather than by the statute.</p>
+
+    <h3>Everything else, and how it is handled</h3>
+    <p>The profiling fields, the claim package contents and the validation rules are <strong>not sourced</strong>. Rather than guess and present the guess as a specification, the tool puts all of them in one file — <code>internal/konsulta/rules.json</code> — labelled, line by line, as its working interpretation. Each requirement carries a status, and the status travels with it everywhere it is shown:</p>
+    <ul>
+      <li><strong>sourced</strong> — a named instrument is quoted against it, and the quote appears with the verdict.</li>
+      <li><strong>unverified</strong> — this tool could not source it. The interface says so on the field, in the finding, in the exported package and in the rule set listing, and the verdict says how many of the requirements behind it are in this state.</li>
+    </ul>
+    <p>A requirement set with no notice on it is refused at load, so a clinic that edits the file cannot end up with a tool that presents its assumptions as settled fact. A requirement marked sourced that quotes nothing is refused too.</p>
+    <p>Edit that file to match what you were actually given, or keep your own and start the tool with <code>-rules</code>. The form, the checks and the verdicts all follow it.</p>
+
+    <h2>What this tool deliberately does not hold</h2>
+    <ul>
+      <li><strong>No PhilHealth circular number.</strong> None could be confirmed, and a wrong circular number is worse than no circular number.</li>
+      <li><strong>No package rate</strong>, per member or otherwise. The Konsulta rate has been revised more than once and the figures in circulation conflict. Every peso figure in this tool is one the clinic typed in.</li>
+      <li><strong>No benefit schedule</strong> — no list of which laboratory tests, which medicines or which screenings the package covers. That is PhilHealth's to publish, and a guessed list would be read as one.</li>
+      <li><strong>No submission file layout.</strong> The export is this tool's own format, says so inside the file, and is meant for your own records and for whoever prepares the actual submission in PhilHealth's own form.</li>
+      <li><strong>No connection to PhilHealth or to anything else.</strong> No account, no telemetry, no update check, no portal.</li>
+    </ul>
+
+    <h2>The register is a book, not a spreadsheet</h2>
+    <p>A claim is money and a submission at the same time, so the register is kept the way a book of account is kept.</p>
+    <ul>
+      <li><strong>Append-only.</strong> Nothing is edited in place and nothing is deleted.</li>
+      <li><strong>No back-dating.</strong> The tool stamps every entry with its own clock at the moment of the append; no caller supplies that stamp. A service cannot be dated in the future, a claim period cannot end in the future, and a member cannot be registered on a day that has not happened.</li>
+      <li><strong>Corrections are new entries.</strong> A correction names the entry it replaces and says why. The original stays in the file, visible, marked as superseded. An entry made in error is withdrawn the same way: the record leaves the live list and every entry behind it stays in the trail.</li>
+      <li><strong>Only the current version of a record can be corrected</strong>, so two people correcting the same record cannot quietly produce two divergent versions of it.</li>
+      <li><strong>Money is a whole number of centavos</strong>, end to end — in the type system, in the data file and in the export. Never a binary float.</li>
+    </ul>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre># build it once, then run the binary anywhere
+go build -o philhealth-konsulta-claim-helper .
+./philhealth-konsulta-claim-helper
+
+# or run it straight from the source directory
+go run .
+
+# a different port, a different data file, your own requirement set
+./philhealth-konsulta-claim-helper -addr 127.0.0.1:8137 \
+  -data ~/konsulta/register.json -rules ~/konsulta/our-rules.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>. A requirement set given with <code>-rules</code> that cannot be loaded stops the tool starting rather than falling back silently to the built-in one — a clinic that edited its rules and then saw the defaults would have no way of knowing which set its verdicts came from.</p>
+
+    <h2>A worked example</h2>
+    <p>A clinic in Santa Rosa registers a member, fills in her profiling, and records two things rendered on 2 March: a follow-up consultation at ₱250.00 and a blood pressure and blood sugar screening at ₱75.50. It assembles a claim for 1–3 March from both.</p>
+    <pre>Claim C0001 · 2026-03-01 to 2026-03-03 · 2 services · your total ₱325.50
+  This claim package: nothing blocking is outstanding
+  12 of the 24 requirements checked here could block a claim and are ones this
+  tool could not source.</pre>
+    <p>Then the clerk notices the consultation was entered twice and withdraws one copy. Nothing is deleted: entry S0003 is appended, withdrawing S0001, with the reason against it. The claim does not quietly keep claiming the withdrawn line — it shows the hole.</p>
+    <pre>Claim C0001 · 1 service (1 withdrawn since it was assembled) · your total ₱75.50
+  This claim package: 1 requirement is outstanding
+
+  At least one consultation or visit in the claim period   [blocking] [unverified]
+  none of the 1 services in this claim is a Consultation / visit</pre>
+    <p>The export is offered as <code>konsulta-claim-C0001-2026-03-04.json</code> — the claim's register reference and the date, and no part of the member's identity.</p>
+
+    <h2>What it stores, and who can read it</h2>
+    <p>One JSON file, at the path given by <code>-data</code>, printed when the tool starts and shown in the interface. It holds your members' <strong>PhilHealth Identification Numbers and their profiling answers</strong>: information about named people's health.</p>
+    <p><strong>Exactly who can read that file:</strong> the operating-system account that runs this tool; anyone who can read that account's files, such as an administrator or <code>root</code> on that machine; and anyone holding a copy of it — a backup, a cloud-synced folder, a shared drive, a pen drive. That is the whole list, and this tool cannot lengthen or shorten it.</p>
+    <p>What it does do: it writes the file with owner-only permissions, creates any directory it has to create owner-only, and writes atomically — to a temporary file in the same directory, then renamed into place — so an interrupted write cannot corrupt what you already had. Back it up by copying that one file, and treat the copy exactly as you would treat a paper chart.</p>
+    <p><strong>The PIN is treated as what it is.</strong> It is never written to a log — this tool keeps no request log at all — never put into a file name, and never repeated back in an error message or a finding. A finding about a number of the wrong length says <em>"what is recorded holds 7 digits; this requirement set expects 12"</em> and does not quote the number. The exported package does contain it, because it is the clinic's own record of its own claim.</p>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat">
+        <h3>One editable requirement file</h3>
+        <p>Every required field, option list, digit count and claim-content rule lives in one JSON file. Nothing about what a claim must contain is hard-coded anywhere else in the tool, and a test enforces it.</p>
+      </div>
+      <div class="feat">
+        <h3>Findings that explain themselves</h3>
+        <p>Never a bare cross. Each finding names the requirement, says what specifically failed, and carries the instrument quoted against it — or the statement that there is none.</p>
+      </div>
+      <div class="feat">
+        <h3>Unverified means unverified</h3>
+        <p>An unsourced requirement still blocks a claim, and still says on its face that it is an assumption. The verdict counts how many of the requirements behind it are in that state.</p>
+      </div>
+      <div class="feat">
+        <h3>Append-only register</h3>
+        <p>Corrections and withdrawals are new entries naming what they replace and why. The original is never touched, and the whole trail is on screen.</p>
+      </div>
+      <div class="feat">
+        <h3>Nothing can be back-dated</h3>
+        <p>The register stamps its own clock. A service dated tomorrow, a claim period that has not finished and a member registered in the future are all refused.</p>
+      </div>
+      <div class="feat">
+        <h3>Centavos, never floats</h3>
+        <p>Every amount is a whole number of centavos in the type system, in the data file and in the export. An amount with three decimal places is refused rather than rounded.</p>
+      </div>
+      <div class="feat">
+        <h3>Exports exactly what was entered</h3>
+        <p>No silent normalisation of names, dates or identifiers. The package round-trips byte for byte, and carries its own disclaimer and the standing of the rules it was checked against.</p>
+      </div>
+      <div class="feat">
+        <h3>Age-aware profiling</h3>
+        <p>A requirement can apply from an age, and a skipped one says why it was skipped rather than leaving a blank row. The age boundaries are yours to change.</p>
+      </div>
+      <div class="feat">
+        <h3>Offline, and quiet about it</h3>
+        <p>No outbound request of any kind, no request log, no third-party script or font, loopback only. The interface is embedded in the binary.</p>
+      </div>
+    </div>
+
+    <details class="assumptions">
+      <summary>Every assumption in the shipped requirement set, and what it rests on</summary>
+      <p><strong>The twelve-digit PIN.</strong> The PhilHealth Identification Number is widely published as twelve digits and the tool counts twelve by default. The length, the separators and any check-digit rule are not asserted: confirm them and change the digit count in the file. Separators you type are kept exactly as typed and ignored only while counting.</p>
+      <p><strong>The name fields.</strong> That a claim needs a family name and a given name is common sense; that these are the fields a Konsulta submission carries, and how they are split, is not asserted. The middle name and the suffix are advisory, because some members have neither.</p>
+      <p><strong>Sex as Female or Male.</strong> The two values PhilHealth forms are generally printed with. The option list is in the file and is yours to change.</p>
+      <p><strong>Height, weight and blood pressure.</strong> Primary-care profiling collects them, and the tool treats height and weight as blocking and blood pressure as blocking from age 20. <em>That</em> they block, and <em>that</em> age, are this tool's assumptions, both editable.</p>
+      <p><strong>The histories and the allergies.</strong> Advisory, never blocking. A blank allergies line is not read as "no known allergies" and never will be.</p>
+      <p><strong>"At least one consultation in the claim period."</strong> A claim with no visit in it is this tool's idea of obviously incomplete, not a rule it read anywhere.</p>
+      <p><strong>The membership category is free text.</strong> PhilHealth's categories are renamed and restructured from time to time, so the tool ships no list of them and asserts nothing about which category qualifies for what.</p>
+      <p><strong>The service categories</strong> — consultation, screening, laboratory, medicine, referral, other — are a filing convention for the clinic's own records. They are not a benefit schedule and are not derived from one.</p>
+      <p><strong>Where nothing is asserted at all:</strong> the package rate, any circular number, the accreditation number format, eligibility, what the package covers, and the submission file layout.</p>
+    </details>
+
+    <div class="note">
+      <p><strong>This is a records and completeness tool. It is not legal advice, it is not medical advice, it is not a filing service, it submits nothing on your behalf, and it is connected to no PhilHealth system.</strong></p>
+      <p>"Complete" means complete against this requirement set — not approval, not eligibility, not a prediction of what PhilHealth will accept. The tool knows only what you typed in: a service you did not record cannot appear in a claim, and a date typed wrongly stays wrong.</p>
+      <p>Verify the requirement set against the current PhilHealth Konsulta circular, and against what your own PhilHealth regional office asks of your facility, before you submit anything.</p>
+    </div>
+
+    <h2>Source</h2>
+    <p>MIT licensed, on GitHub. Issues and corrections to the requirement set are especially welcome — if you have the current circular in front of you, the file to fix is <code>internal/konsulta/rules.json</code>.</p>
+    <pre>https://github.com/Sreenivas-Sadhu-Prabhakara/philhealth-konsulta-claim-helper</pre>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

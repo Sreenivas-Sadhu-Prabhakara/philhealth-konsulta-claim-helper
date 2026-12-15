@@ -1,0 +1,110 @@
+/* Konsulta claim helper — the parts of the interface the shared kit does not cover. */
+
+.tabs { margin:18px 0 14px; }
+.panel { margin-bottom:22px; }
+.btnrow.top { margin-top:0; margin-bottom:14px; }
+h3.sub { font-size:.95rem; margin:26px 0 8px; color:var(--ink-2); }
+.hint { color:var(--ink-3); font-size:.82rem; }
+.empty { color:var(--ink-3); font-size:.9rem; font-style:italic; }
+.tablewrap { overflow-x:auto; }
+.btn.small { padding:6px 11px; font-size:.8rem; }
+.btn.danger { color:var(--bad); border-color:color-mix(in srgb,var(--bad) 40%,var(--line)); }
+
+/* the standing of the rule set, never off the screen */
+.rulebar { margin:18px 0 0; padding:12px 14px; border-radius:var(--radius);
+  background:color-mix(in srgb,var(--warn) 10%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--warn) 35%,var(--line));
+  font-size:.86rem; color:var(--ink-2); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.rulebar strong { color:var(--ink); font-weight:600; }
+.rulebar .sp { margin-left:auto; }
+
+.flash { font-size:.88rem; padding:10px 13px; border-radius:8px; background:var(--surface-2);
+  border:1px solid var(--line); color:var(--ink-2); }
+.flash[data-level=bad] { border-color:color-mix(in srgb,var(--bad) 45%,var(--line)); color:var(--bad); }
+.flash[data-level=good] { border-color:color-mix(in srgb,var(--ok) 45%,var(--line)); color:var(--ok); }
+
+/* status badges: the two standings a requirement can have */
+.badge { font-family:var(--mono); font-size:.68rem; letter-spacing:.03em; text-transform:uppercase;
+  padding:2px 7px; border-radius:999px; border:1px solid var(--line-2); color:var(--ink-3);
+  background:var(--surface-2); white-space:nowrap; }
+.badge.cited { color:var(--ok); border-color:color-mix(in srgb,var(--ok) 40%,var(--line)); }
+.badge.unverified { color:var(--warn); border-color:color-mix(in srgb,var(--warn) 45%,var(--line)); }
+.badge.ok { color:var(--ok); border-color:color-mix(in srgb,var(--ok) 40%,var(--line)); }
+.badge.bad { color:var(--bad); border-color:color-mix(in srgb,var(--bad) 45%,var(--line)); }
+.badge.skip { color:var(--ink-3); }
+
+/* the verdict */
+.verdict { border-radius:var(--radius); padding:16px 18px; margin:16px 0; border:1px solid var(--line); background:var(--surface-2); }
+.verdict h3 { margin:0 0 6px; font-size:1.05rem; }
+.verdict.yes { background:color-mix(in srgb,var(--ok) 9%,var(--surface)); border-color:color-mix(in srgb,var(--ok) 35%,var(--line)); }
+.verdict.no { background:color-mix(in srgb,var(--bad) 8%,var(--surface)); border-color:color-mix(in srgb,var(--bad) 35%,var(--line)); }
+.verdict p { margin:4px 0 0; font-size:.88rem; color:var(--ink-2); }
+.verdict .standing { font-size:.82rem; color:var(--ink-3); margin-top:8px; }
+
+/* one finding: requirement, what failed, and where the requirement comes from */
+.finding { border:1px solid var(--line); border-left:3px solid var(--line-2); border-radius:8px;
+  padding:11px 13px; margin:8px 0; background:var(--surface); }
+.finding.failed { border-left-color:var(--bad); }
+.finding.advisory { border-left-color:var(--warn); }
+.finding.passed { border-left-color:var(--ok); }
+.finding.skipped { border-left-color:var(--line-2); }
+.finding .head { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+.finding .what { font-weight:600; font-size:.92rem; }
+.finding .detail { font-size:.87rem; color:var(--ink-2); margin:5px 0 0; }
+.finding .where { font-size:.82rem; color:var(--ink-3); margin:6px 0 0; }
+.finding .where b { color:var(--ink-2); font-weight:600; }
+.findings-group { margin:16px 0 0; }
+.findings-group > h4 { margin:0 0 6px; font-size:.86rem; color:var(--ink-3); text-transform:uppercase; letter-spacing:.04em; font-family:var(--mono); }
+
+/* the member form, drawn from the rule set */
+.reqfield { margin:0 0 15px; padding:0 0 0 11px; border-left:2px solid var(--line); }
+.reqfield.cited { border-left-color:color-mix(in srgb,var(--ok) 50%,var(--line)); }
+.reqfield.unverified { border-left-color:color-mix(in srgb,var(--warn) 55%,var(--line)); }
+.reqfield > label { display:block; font-size:.85rem; font-weight:600; color:var(--ink-2); margin-bottom:5px; }
+.reqfield .meta { display:flex; gap:7px; align-items:baseline; flex-wrap:wrap; margin-bottom:5px; }
+.reqfield .why { font-size:.8rem; color:var(--ink-3); margin:5px 0 0; }
+.reqfield textarea { width:100%; font:inherit; font-size:.95rem; padding:10px 13px; border-radius:9px;
+  border:1px solid var(--line-2); background:var(--surface); color:var(--ink); resize:vertical; min-height:62px; }
+.reqfield textarea:focus { outline:2px solid var(--tool); outline-offset:1px; border-color:var(--tool); }
+.group { margin:22px 0 0; }
+.group > h3 { margin:0 0 10px; font-size:.95rem; }
+
+/* pick lists and small tables */
+.picklist { border:1px solid var(--line); border-radius:9px; padding:4px 10px; max-height:260px; overflow-y:auto; }
+.picklist label { display:flex; gap:9px; align-items:baseline; padding:7px 0; font-size:.88rem;
+  color:var(--ink-2); border-bottom:1px solid var(--line); }
+.picklist label:last-child { border-bottom:none; }
+.picklist input { margin:0; }
+.picklist .none { color:var(--ink-3); font-style:italic; font-size:.88rem; padding:8px 0; }
+.breakdown td.wrap-cell { white-space:normal; }
+.breakdown tr.gone td { color:var(--ink-3); text-decoration:line-through; }
+.mono { font-family:var(--mono); font-size:.84rem; }
+
+/* the rule set table */
+.rule { border:1px solid var(--line); border-radius:9px; padding:12px 14px; margin:9px 0; background:var(--surface); }
+.rule .head { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+.rule .what { font-weight:600; font-size:.92rem; }
+.rule .kind { font-family:var(--mono); font-size:.76rem; color:var(--ink-3); }
+.rule p { margin:6px 0 0; font-size:.85rem; color:var(--ink-2); }
+.rule .src { font-size:.83rem; color:var(--ink-3); margin-top:6px; }
+
+#data-file { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:28ch; }
+#data-file-full { overflow-wrap:anywhere; white-space:pre-wrap; }
+
+@media (max-width:620px) {
+  /* Two date inputs side by side are unreadable at phone width, and a date
+     input will not shrink below its own controls. */
+  .row2 { grid-template-columns:1fr; }
+  #data-file { display:none; }
+  .brand .tag { display:none; }
+}
+
+@media print {
+  .tabs, .flash, .btnrow, .rulebar { display:none; }
+  .panel { border:none; padding:0; margin:0; }
+  .finding, .verdict, .rule { break-inside:avoid; }
+}
+
+.findings-group > details > summary { cursor:pointer; font-family:var(--mono); font-size:.8rem;
+  color:var(--ink-3); text-transform:uppercase; letter-spacing:.04em; padding:4px 0; }
+.findings-group > details[open] > summary { margin-bottom:4px; }

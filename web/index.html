@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>PhilHealth Konsulta Claim Helper · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Konsulta Claim Helper <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where this clinic's register is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Primary care · Philippines</p>
+    <h1>Konsulta member records, rendered services and the claim package</h1>
+    <p class="lede">Register members, record profiling data and what was rendered, and check a claim package for completeness before it goes anywhere — with every requirement saying whether it is sourced or whether it is this tool's own reading of the package.</p>
+    <div class="who">
+      <span class="pill">PhilHealth Konsulta provider clinics</span>
+      <span class="pill reg">RA 11223 · RA 10173</span>
+      <span class="pill">Runs on your machine, offline</span>
+    </div>
+  </section>
+
+  <div class="rulebar" id="rulebar">
+    <strong>The requirement set this tool checks against is its own working interpretation of the Konsulta package.</strong>
+    <span id="rulebar-counts"></span>
+    <button class="btn ghost small" type="button" data-tab-jump="rules">Read the requirement set</button>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="members" aria-pressed="true">Members</button>
+    <button type="button" data-tab="member" aria-pressed="false">Member record</button>
+    <button type="button" data-tab="service" aria-pressed="false">Record a service</button>
+    <button type="button" data-tab="claims" aria-pressed="false">Claims</button>
+    <button type="button" data-tab="rules" aria-pressed="false">Requirement set</button>
+    <button type="button" data-tab="trail" aria-pressed="false">Register trail</button>
+    <button type="button" data-tab="clinic" aria-pressed="false">Clinic &amp; data</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── members ───────── -->
+  <section class="card panel" id="panel-members">
+    <h2>Registered members</h2>
+    <div class="btnrow top">
+      <button class="btn primary" type="button" id="new-member">Register a member</button>
+    </div>
+    <div class="tablewrap">
+      <table class="breakdown" id="members-table">
+        <thead>
+          <tr>
+            <th>Member</th><th>PIN</th><th class="num">Age</th><th>Registered</th>
+            <th class="num">Services</th><th>Profiling</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="members-empty" hidden>No members registered yet.</p>
+    <p class="note">Only the last four digits of a PhilHealth Identification Number are shown in this list. The whole number is on the member's own record, where you can check it against their card. It is never put into a file name or a log.</p>
+  </section>
+
+  <!-- ───────── one member ───────── -->
+  <section class="card panel" id="panel-member" hidden>
+    <h2 id="member-heading">Register a member</h2>
+    <p class="hint" id="member-sub"></p>
+
+    <form id="member-form" autocomplete="off">
+      <div id="member-fields"></div>
+
+      <div class="field" id="correction-field" hidden>
+        <label for="member-reason">Why is this record being corrected? <span class="hint">required — the original entry stays in the register</span></label>
+        <div class="inp"><input type="text" id="member-reason" placeholder="family name spelled as it appears on her PhilHealth ID"></div>
+      </div>
+
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="member-save">Save to the register</button>
+        <button class="btn ghost" type="button" id="member-cancel">Cancel</button>
+        <button class="btn ghost danger" type="button" id="member-withdraw" hidden>Withdraw this record</button>
+      </div>
+    </form>
+
+    <div id="member-report"></div>
+    <div id="member-services"></div>
+    <div id="member-history"></div>
+  </section>
+
+  <!-- ───────── a rendered service ───────── -->
+  <section class="card panel" id="panel-service" hidden>
+    <h2>Record a rendered service</h2>
+    <form id="service-form" autocomplete="off">
+      <div class="field">
+        <label for="service-member">Member</label>
+        <select id="service-member"></select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="service-date">Date rendered <span class="hint">cannot be in the future</span></label>
+          <div class="inp"><input type="date" id="service-date"></div>
+        </div>
+        <div class="field">
+          <label for="service-category">What kind of thing was it?</label>
+          <select id="service-category"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="service-description">Description <span class="hint">in your own words</span></label>
+        <div class="inp"><input type="text" id="service-description" placeholder="Follow-up consultation"></div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="service-code">Code <span class="hint">whatever code you were told to use, if any</span></label>
+          <div class="inp"><input type="text" id="service-code"></div>
+        </div>
+        <div class="field">
+          <label for="service-quantity">Quantity</label>
+          <div class="inp"><input type="number" id="service-quantity" min="1" step="1" value="1"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="service-amount">Amount you are claiming for it, in pesos <span class="hint">optional — this tool ships no PhilHealth rate of any kind</span></label>
+        <div class="inp has-pre"><span class="pre">₱</span><input type="text" id="service-amount" placeholder="0.00" inputmode="decimal"></div>
+      </div>
+      <div class="field">
+        <label for="service-notes">Notes</label>
+        <div class="inp"><input type="text" id="service-notes"></div>
+      </div>
+      <div class="field" id="service-correction-field" hidden>
+        <label for="service-reason">Why is this entry being corrected? <span class="hint">required</span></label>
+        <div class="inp"><input type="text" id="service-reason"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Add to the register</button>
+        <button class="btn ghost" type="button" id="service-cancel" hidden>Cancel the correction</button>
+      </div>
+    </form>
+    <p class="note">Amounts are held as whole centavos, never as decimal fractions, so a claim of two dozen lines adds up to the figure you typed and not to a hundredth of a centavo less. This tool holds no PhilHealth package rate: whatever you enter is your own figure.</p>
+  </section>
+
+  <!-- ───────── claims ───────── -->
+  <section class="card panel" id="panel-claims" hidden>
+    <h2>Claim packages</h2>
+
+    <h3 class="sub">Assemble a claim</h3>
+    <form id="claim-form" autocomplete="off">
+      <div class="field">
+        <label for="claim-member">Member</label>
+        <select id="claim-member"></select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="claim-from">Period from</label>
+          <div class="inp"><input type="date" id="claim-from"></div>
+        </div>
+        <div class="field">
+          <label for="claim-to">Period to <span class="hint">cannot be in the future</span></label>
+          <div class="inp"><input type="date" id="claim-to"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Services rendered in that period <span class="hint">tick what this claim is made of</span></label>
+        <div id="claim-services" class="picklist"></div>
+      </div>
+      <div class="field">
+        <label for="claim-note">Note</label>
+        <div class="inp"><input type="text" id="claim-note"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Assemble and check it</button>
+      </div>
+    </form>
+
+    <h3 class="sub">Claims on the register</h3>
+    <div class="tablewrap">
+      <table class="breakdown" id="claims-table">
+        <thead>
+          <tr><th>Claim</th><th>Member</th><th>Period</th><th class="num">Services</th><th class="num">Your total</th><th>Completeness</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="claims-empty" hidden>No claims assembled yet.</p>
+
+    <div id="claim-detail"></div>
+  </section>
+
+  <!-- ───────── the requirement set ───────── -->
+  <section class="card panel" id="panel-rules" hidden>
+    <h2>The requirement set this tool checks against</h2>
+    <div id="rules-notice"></div>
+    <div id="rules-body"></div>
+  </section>
+
+  <!-- ───────── the trail ───────── -->
+  <section class="card panel" id="panel-trail" hidden>
+    <h2>Register trail</h2>
+    <p class="hint">Every entry ever made, in the order it was made. Nothing in this register is edited in place and nothing is deleted: a mistake is corrected by a new entry that names the one it replaces and says why.</p>
+    <div class="tablewrap">
+      <table class="breakdown" id="trail-table">
+        <thead><tr><th>Entry</th><th>Record</th><th>Kind</th><th>Recorded</th><th>What</th><th>Correction</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="trail-empty" hidden>Nothing has been entered yet.</p>
+  </section>
+
+  <!-- ───────── clinic and data ───────── -->
+  <section class="card panel" id="panel-clinic" hidden>
+    <h2>This clinic</h2>
+    <form id="facility-form" autocomplete="off">
+      <div class="field">
+        <label for="facility-name">Facility name</label>
+        <div class="inp"><input type="text" id="facility-name"></div>
+      </div>
+      <div class="field">
+        <label for="facility-accreditation">Accreditation number <span class="hint">as PhilHealth issued it — this tool asserts no format for it</span></label>
+        <div class="inp"><input type="text" id="facility-accreditation"></div>
+      </div>
+      <div class="field">
+        <label for="facility-address">Address</label>
+        <div class="inp"><input type="text" id="facility-address"></div>
+      </div>
+      <div class="field">
+        <label for="facility-notes">Notes</label>
+        <div class="inp"><input type="text" id="facility-notes"></div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save</button></div>
+    </form>
+
+    <h3 class="sub">Where the data is</h3>
+    <p class="hint">One JSON file, on this machine, at the path below. It holds your members' PhilHealth Identification Numbers and their profiling answers.</p>
+    <pre id="data-file-full"></pre>
+    <div class="note">
+      <p><strong>A member's PIN and profiling answers are personal information about that person's health.</strong> Under the <strong>Data Privacy Act of 2012 (Republic Act No. 10173)</strong> information about an individual's health is sensitive personal information and its processing is restricted. This tool keeps all of it in the one file above, written so that only the account that owns it can read it, and sends it nowhere.</p>
+      <p><strong>Who can read that file:</strong> the operating-system account that runs this tool, anyone who can read that account's files (an administrator or root on this machine), and anyone holding a copy — a backup, a cloud-synced folder, a shared drive, a pen drive. That is the whole list, and this tool cannot lengthen or shorten it: file permissions are the clinic's own to manage, and this tool only sets them owner-only on the file it writes.</p>
+      <p>The PIN is never written to a log, never put into a file name, and never repeated back in an error message. The exported claim package does contain it, because that is the clinic's own record of its own claim — treat that file exactly as you would treat a paper chart.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>

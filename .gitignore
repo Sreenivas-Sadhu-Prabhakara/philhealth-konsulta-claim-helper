@@ -1,0 +1,18 @@
+# the built binary
+/philhealth-konsulta-claim-helper
+/philhealth-konsulta-claim-helper.exe
+
+# the register — these are members' PhilHealth numbers and health data, never commit them
+*-data.json
+*-data.json.tmp-*
+konsulta-claim-*.json
+
+# scratch space for this tool's own test runs
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
