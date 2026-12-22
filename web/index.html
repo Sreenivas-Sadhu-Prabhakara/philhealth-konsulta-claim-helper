@@ -60,7 +60,7 @@
     <div class="btnrow top">
       <button class="btn primary" type="button" id="new-member">Register a member</button>
     </div>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown" id="members-table">
         <thead>
           <tr>
@@ -186,7 +186,7 @@
     </form>
 
     <h3 class="sub">Claims on the register</h3>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown" id="claims-table">
         <thead>
           <tr><th>Claim</th><th>Member</th><th>Period</th><th class="num">Services</th><th class="num">Your total</th><th>Completeness</th><th></th></tr>
@@ -210,7 +210,7 @@
   <section class="card panel" id="panel-trail" hidden>
     <h2>Register trail</h2>
     <p class="hint">Every entry ever made, in the order it was made. Nothing in this register is edited in place and nothing is deleted: a mistake is corrected by a new entry that names the one it replaces and says why.</p>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown" id="trail-table">
         <thead><tr><th>Entry</th><th>Record</th><th>Kind</th><th>Recorded</th><th>What</th><th>Correction</th></tr></thead>
         <tbody></tbody>
@@ -244,7 +244,7 @@
 
     <h3 class="sub">Where the data is</h3>
     <p class="hint">One JSON file, on this machine, at the path below. It holds your members' PhilHealth Identification Numbers and their profiling answers.</p>
-    <pre id="data-file-full"></pre>
+    <pre tabindex="0" id="data-file-full"></pre>
     <div class="note">
       <p><strong>A member's PIN and profiling answers are personal information about that person's health.</strong> Under the <strong>Data Privacy Act of 2012 (Republic Act No. 10173)</strong> information about an individual's health is sensitive personal information and its processing is restricted. This tool keeps all of it in the one file above, written so that only the account that owns it can read it, and sends it nowhere.</p>
       <p><strong>Who can read that file:</strong> the operating-system account that runs this tool, anyone who can read that account's files (an administrator or root on this machine), and anyone holding a copy — a backup, a cloud-synced folder, a shared drive, a pen drive. That is the whole list, and this tool cannot lengthen or shorten it: file permissions are the clinic's own to manage, and this tool only sets them owner-only on the file it writes.</p>
@@ -262,5 +262,6 @@
 </footer>
 
 <script src="assets/app.js"></script>
+<script src="assets/ui.js"></script>
 </body>
 </html>

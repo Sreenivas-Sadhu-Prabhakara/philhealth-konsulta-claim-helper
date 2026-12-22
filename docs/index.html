@@ -50,7 +50,7 @@
 
     <p><strong>It checks the claim package, and explains itself.</strong> This is the part that matters. A verdict of "incomplete" is never a bare red cross: every requirement produces a finding that names the requirement, says exactly what about the record failed it, and carries where the requirement came from — either the instrument quoted against it, or the plain statement that this tool could not source it and the clinic is looking at an assumption.</p>
 
-    <pre>OUTSTANDING — THESE BLOCK THE CLAIM (1)
+    <pre tabindex="0">OUTSTANDING — THESE BLOCK THE CLAIM (1)
 
   At least one consultation or visit in the claim period   [blocking] [unverified]
   none of the 1 services in this claim is a Consultation / visit
@@ -108,7 +108,7 @@ before submitting anything.</pre>
 
     <h2>Install &amp; run</h2>
     <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
-    <pre># build it once, then run the binary anywhere
+    <pre tabindex="0"># build it once, then run the binary anywhere
 go build -o philhealth-konsulta-claim-helper .
 ./philhealth-konsulta-claim-helper
 
@@ -125,12 +125,12 @@ go test ./...</pre>
 
     <h2>A worked example</h2>
     <p>A clinic in Santa Rosa registers a member, fills in her profiling, and records two things rendered on 2 March: a follow-up consultation at ₱250.00 and a blood pressure and blood sugar screening at ₱75.50. It assembles a claim for 1–3 March from both.</p>
-    <pre>Claim C0001 · 2026-03-01 to 2026-03-03 · 2 services · your total ₱325.50
+    <pre tabindex="0">Claim C0001 · 2026-03-01 to 2026-03-03 · 2 services · your total ₱325.50
   This claim package: nothing blocking is outstanding
   12 of the 24 requirements checked here could block a claim and are ones this
   tool could not source.</pre>
     <p>Then the clerk notices the consultation was entered twice and withdraws one copy. Nothing is deleted: entry S0003 is appended, withdrawing S0001, with the reason against it. The claim does not quietly keep claiming the withdrawn line — it shows the hole.</p>
-    <pre>Claim C0001 · 1 service (1 withdrawn since it was assembled) · your total ₱75.50
+    <pre tabindex="0">Claim C0001 · 1 service (1 withdrawn since it was assembled) · your total ₱75.50
   This claim package: 1 requirement is outstanding
 
   At least one consultation or visit in the claim period   [blocking] [unverified]
@@ -204,7 +204,7 @@ go test ./...</pre>
 
     <h2>Source</h2>
     <p>MIT licensed, on GitHub. Issues and corrections to the requirement set are especially welcome — if you have the current circular in front of you, the file to fix is <code>internal/konsulta/rules.json</code>.</p>
-    <pre>https://github.com/Sreenivas-Sadhu-Prabhakara/philhealth-konsulta-claim-helper</pre>
+    <pre tabindex="0">https://github.com/Sreenivas-Sadhu-Prabhakara/philhealth-konsulta-claim-helper</pre>
 
   </div>
 
