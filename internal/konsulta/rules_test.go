@@ -13,7 +13,7 @@ func TestShippedRequirementSetLoadsAndDisclosesItself(t *testing.T) {
 	}
 
 	notice := strings.ToLower(rules.Notice)
-	for _, phrase := range []string{"working interpretation", "philhealth konsulta circular"} {
+	for _, phrase := range []string{"working interpretation", "yakap", "2026-0025", "1 january 2027"} {
 		if !strings.Contains(notice, phrase) {
 			t.Fatalf("the notice does not say %q; it is the one thing a reader has to be told", phrase)
 		}
@@ -35,7 +35,7 @@ func TestShippedRequirementSetLoadsAndDisclosesItself(t *testing.T) {
 
 	// Everything the set does quote has to be a real instrument named in full.
 	for _, source := range rules.Sources() {
-		if !strings.Contains(source, "Republic Act No.") {
+		if !strings.Contains(source, "Republic Act No.") && !strings.Contains(source, "PhilHealth Circular No. 20") {
 			t.Fatalf("source %q is not an instrument named by number", source)
 		}
 	}
@@ -83,7 +83,7 @@ func TestLoadRulesRefusesAMalformedSet(t *testing.T) {
 		{
 			name:    "no notice",
 			break_:  func(r *Rules) { r.Notice = "" },
-			wantHas: "verify it against the current PhilHealth Konsulta circular",
+			wantHas: "verify it against the current PhilHealth YAKAP circulars",
 		},
 		{
 			name:    "no requirements",

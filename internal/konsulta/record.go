@@ -35,7 +35,7 @@ const (
 var entryPrefix = map[EntryKind]string{EntryMember: "M", EntryService: "S", EntryClaim: "C"}
 
 // Facility is who is claiming. It is typed in once and is not validated against
-// anything: what PhilHealth accredits a Konsulta provider with, and what
+// anything: what PhilHealth accredits a YAKAP (formerly Konsulta) clinic with, and what
 // identifier it issues them, is PhilHealth's to say and this tool asserts no
 // format for it.
 type Facility struct {
@@ -86,6 +86,10 @@ type Service struct {
 	Quantity    int      `json:"quantity"`
 	Amount      Centavos `json:"amountCentavos"`
 	Notes       string   `json:"notes"`
+	// Checks holds the answers to the requirements made on each encounter
+	// (PCU check, upload date), keyed by requirement id. Absent on entries
+	// recorded before such requirements existed, which read as unanswered.
+	Checks map[string]string `json:"checks,omitempty"`
 }
 
 // Claim is a package assembled for one member over one period, naming the

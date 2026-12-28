@@ -58,6 +58,9 @@ func (d Date) String() string {
 	return d.Time().Format(ISO)
 }
 
+// AddDays is the date n calendar days later.
+func (d Date) AddDays(n int) Date { return fromTime(d.Time().AddDate(0, 0, n)) }
+
 // Before, After and Equal compare calendar days.
 func (d Date) Before(o Date) bool { return d.Time().Before(o.Time()) }
 func (d Date) After(o Date) bool  { return d.Time().After(o.Time()) }

@@ -31,13 +31,20 @@ const (
 	SeverityAdvisory = "advisory"
 )
 
-// Requirement kinds — the five checks this tool knows how to make.
+// Requirement kinds — the checks this tool knows how to make.
 const (
 	KindPresent       = "present"         // a value was recorded
 	KindOneOf         = "one_of"          // the value is one of a listed set
 	KindDigits        = "digits"          // the value holds exactly N digits
 	KindDateNotFuture = "date_not_future" // a real date, not after the day asked about
 	KindServiceIn     = "service_in"      // the claim holds a service in one of these categories
+	// A member date that has to fall in the calendar year of the latest
+	// encounter it covers: a document valid for one calendar year.
+	KindDateInEncounterYear = "date_in_encounter_year"
+	// Checked on every rendered service (encounter) rather than on the member:
+	// the answer is held on the service entry, keyed by the requirement id.
+	KindEncounterOneOf = "encounter_one_of" // every encounter has one of the listed answers
+	KindEncounterDate  = "encounter_date"   // every encounter has a date recorded, not before it, and on time if WithinDays is set
 )
 
 // Requirement is one line of the requirement set.
@@ -53,6 +60,17 @@ type Requirement struct {
 	Categories []string `json:"categories,omitempty"`
 	MinAge     int      `json:"minAge,omitempty"`
 	MaxAge     int      `json:"maxAge,omitempty"`
+	// From is the first encounter date (YYYY-MM-DD) this requirement applies
+	// to; empty means always. An encounter dated before it is judged without
+	// it, because the rule did not exist yet.
+	From string `json:"from,omitempty"`
+	// WithinDays is a deadline in calendar days after the encounter, for an
+	// encounter_date requirement. A date recorded later is a warning, not a
+	// gap: the thing was done, late.
+	WithinDays int `json:"withinDays,omitempty"`
+	// RenewalFrom ("MM-DD"), for a date_in_encounter_year check: a renewal
+	// signed on or after this day of the previous year also counts.
+	RenewalFrom string `json:"renewalFrom,omitempty"`
 
 	Severity string `json:"severity"`
 	Status   string `json:"status"`
@@ -67,6 +85,22 @@ type Requirement struct {
 // Cited reports whether a named instrument is quoted against the requirement.
 func (r Requirement) Cited() bool {
 	return r.Status == StatusCited && strings.TrimSpace(r.Source) != ""
+}
+
+// PerEncounter reports whether the requirement is checked on each rendered
+// service rather than on the member record.
+func (r Requirement) PerEncounter() bool {
+	return r.Kind == KindEncounterOneOf || r.Kind == KindEncounterDate
+}
+
+// FromDate is the first encounter date the requirement applies to; zero means
+// always. Check refuses a From that does not parse, so the error is ignored.
+func (r Requirement) FromDate() Date {
+	if r.From == "" {
+		return Date{}
+	}
+	d, _ := ParseDate(r.From)
+	return d
 }
 
 // Blocking reports whether failing this requirement makes a claim incomplete.
@@ -86,7 +120,7 @@ func (r Requirement) AppliesAtAge(age int) bool {
 
 // ServiceCategory is one of the kinds of thing a clinic can record as rendered.
 // The list is in the same editable file and carries the same status, because
-// what the Konsulta package actually covers is PhilHealth's to say.
+// what the YAKAP (formerly Konsulta) package covers is PhilHealth's to say.
 type ServiceCategory struct {
 	ID     string `json:"id"`
 	Label  string `json:"label"`
@@ -104,6 +138,10 @@ type Rules struct {
 	ReviewedBy        string            `json:"reviewedBy"`
 	ServiceCategories []ServiceCategory `json:"serviceCategories"`
 	Requirements      []Requirement     `json:"requirements"`
+
+	// keptSources is set on a subset, so that a verdict from it still names
+	// every instrument the whole set rests on.
+	keptSources []string
 }
 
 // DefaultRules is the requirement set shipped with the tool.
@@ -130,7 +168,7 @@ func LoadRules(raw []byte) (*Rules, error) {
 // Check validates the requirement set itself.
 func (rules *Rules) Check() error {
 	if strings.TrimSpace(rules.Notice) == "" {
-		return fmt.Errorf("the requirement set has no notice; it must carry the sentence that tells its reader to verify it against the current PhilHealth Konsulta circular")
+		return fmt.Errorf("the requirement set has no notice; it must carry the sentence that tells its reader to verify it against the current PhilHealth YAKAP circulars")
 	}
 	if len(rules.Requirements) == 0 {
 		return fmt.Errorf("the requirement set has no requirements in it")
@@ -189,6 +227,29 @@ func (rules *Rules) Check() error {
 					where, r.Field, strings.Join(KnownFields, ", "))
 			}
 		}
+		if r.From != "" {
+			if _, err := ParseDate(r.From); err != nil {
+				return fmt.Errorf("%s has from %q, which is not a date in YYYY-MM-DD form", where, r.From)
+			}
+		}
+		if r.RenewalFrom != "" {
+			if r.Kind != KindDateInEncounterYear {
+				return fmt.Errorf("%s sets renewalFrom, which only a %q check uses", where, KindDateInEncounterYear)
+			}
+			// A non-leap year, so 02-29 is refused rather than failing later.
+			if _, err := ParseDate("2001-" + r.RenewalFrom); err != nil {
+				return fmt.Errorf("%s has renewalFrom %q, which is not a day in MM-DD form", where, r.RenewalFrom)
+			}
+		}
+		if r.WithinDays < 0 {
+			return fmt.Errorf("%s has a negative withinDays", where)
+		}
+		if r.WithinDays > 0 && r.Kind != KindEncounterDate {
+			return fmt.Errorf("%s sets withinDays, which only an %q check uses", where, KindEncounterDate)
+		}
+		if r.PerEncounter() && r.Field != "" {
+			return fmt.Errorf("%s is checked on each encounter, so it cannot read member field %q", where, r.Field)
+		}
 		if r.MinAge < 0 || r.MaxAge < 0 {
 			return fmt.Errorf("%s has a negative age bound", where)
 		}
@@ -197,8 +258,8 @@ func (rules *Rules) Check() error {
 		}
 
 		switch r.Kind {
-		case KindPresent, KindDateNotFuture:
-		case KindOneOf:
+		case KindPresent, KindDateNotFuture, KindDateInEncounterYear, KindEncounterDate:
+		case KindOneOf, KindEncounterOneOf:
 			if len(r.Options) == 0 {
 				return fmt.Errorf("%s is a %q check with no options listed", where, KindOneOf)
 			}
@@ -243,15 +304,17 @@ func (rules *Rules) Category(id string) (ServiceCategory, bool) {
 }
 
 // WithoutServiceChecks is the requirement set with the requirements about what
-// was rendered taken out: the set that applies to a member's own record, before
-// any claim exists. Everything else is carried over — the notice, the version,
+// was rendered taken out — the service_in checks and the ones made on each
+// encounter: the set that applies to a member's own record, before any claim
+// exists. Everything else is carried over — the notice, the version,
 // the sources — so a verdict from the subset still arrives with the standing of
 // the set it came from.
 func (rules *Rules) WithoutServiceChecks() *Rules {
 	out := *rules
+	out.keptSources = rules.Sources()
 	out.Requirements = nil
 	for _, r := range rules.Requirements {
-		if r.Kind == KindServiceIn {
+		if r.Kind == KindServiceIn || r.PerEncounter() {
 			continue
 		}
 		out.Requirements = append(out.Requirements, r)
@@ -310,6 +373,9 @@ func (rules *Rules) Summarise() Counts {
 // Sources lists the distinct instruments quoted anywhere in the requirement
 // set, so the interface and the export can show what the rule set does rest on.
 func (rules *Rules) Sources() []string {
+	if rules.keptSources != nil {
+		return append([]string{}, rules.keptSources...)
+	}
 	seen := map[string]bool{}
 	var out []string
 	for _, r := range rules.Requirements {
@@ -321,4 +387,33 @@ func (rules *Rules) Sources() []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// Behind lists the requirements of the shipped set that this set does not
+// carry, matched by id. A clinic that runs its own copy of an older release's
+// file keeps its own verdicts; this is how the tool tells it what that copy is
+// missing, rather than changing the file behind its back.
+func (rules *Rules) Behind(shipped *Rules) []Requirement {
+	have := map[string]bool{}
+	for _, r := range rules.Requirements {
+		have[r.ID] = true
+	}
+	out := []Requirement{}
+	for _, r := range shipped.Requirements {
+		if !have[r.ID] {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// WithAdded is a copy of the set with the given requirements appended, checked
+// as a whole. Nothing already in the set is changed.
+func (rules *Rules) WithAdded(add []Requirement) (*Rules, error) {
+	out := *rules
+	out.Requirements = append(append([]Requirement{}, rules.Requirements...), add...)
+	if err := out.Check(); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }

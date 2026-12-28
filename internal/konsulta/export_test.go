@@ -135,7 +135,7 @@ func TestThePackageSaysWhatItIsAndIsNot(t *testing.T) {
 	if !strings.Contains(pkg.Disclaimer, "NOT a PhilHealth submission") {
 		t.Fatalf("the package does not say it is not a PhilHealth submission file: %q", pkg.Disclaimer)
 	}
-	if !strings.Contains(strings.ToLower(pkg.Report.Notice), "philhealth konsulta circular") {
+	if !strings.Contains(strings.ToLower(pkg.Report.Notice), "circular no. 2026-0025") {
 		t.Fatal("the package carries a verdict without the standing of the rules behind it")
 	}
 	if pkg.Report.Counts.BlockingUnverified == 0 {

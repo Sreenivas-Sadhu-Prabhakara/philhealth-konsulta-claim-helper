@@ -1,4 +1,4 @@
-/* Konsulta claim helper — the parts of the interface the shared kit does not cover. */
+/* YAKAP (formerly Konsulta) claim helper — the parts of the interface the shared kit does not cover. */
 
 .tabs { margin:18px 0 14px; }
 .panel { margin-bottom:22px; }
@@ -8,7 +8,7 @@ h3.sub { font-size:.95rem; margin:26px 0 8px; color:var(--ink-2); }
 .empty { color:var(--ink-3); font-size:.9rem; font-style:italic; }
 .tablewrap { overflow-x:auto; }
 .btn.small { padding:6px 11px; font-size:.8rem; }
-.btn.danger { color:var(--bad); border-color:color-mix(in srgb,var(--bad) 40%,var(--line)); }
+.btn.danger { color:color-mix(in srgb,var(--bad) 75%,var(--ink)); border-color:color-mix(in srgb,var(--bad) 40%,var(--line)); }
 
 /* the standing of the rule set, never off the screen */
 .rulebar { margin:18px 0 0; padding:12px 14px; border-radius:var(--radius);
@@ -17,6 +17,8 @@ h3.sub { font-size:.95rem; margin:26px 0 8px; color:var(--ink-2); }
   font-size:.86rem; color:var(--ink-2); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
 .rulebar strong { color:var(--ink); font-weight:600; }
 .rulebar .sp { margin-left:auto; }
+#rules-behind:not([hidden]) { display:block; }
+.rulebar[hidden] { display:none; }
 
 .flash { font-size:.88rem; padding:10px 13px; border-radius:8px; background:var(--surface-2);
   border:1px solid var(--line); color:var(--ink-2); }
@@ -27,10 +29,10 @@ h3.sub { font-size:.95rem; margin:26px 0 8px; color:var(--ink-2); }
 .badge { font-family:var(--mono); font-size:.68rem; letter-spacing:.03em; text-transform:uppercase;
   padding:2px 7px; border-radius:999px; border:1px solid var(--line-2); color:var(--ink-3);
   background:var(--surface-2); white-space:nowrap; }
-.badge.cited { color:var(--ok); border-color:color-mix(in srgb,var(--ok) 40%,var(--line)); }
-.badge.unverified { color:var(--warn); border-color:color-mix(in srgb,var(--warn) 45%,var(--line)); }
-.badge.ok { color:var(--ok); border-color:color-mix(in srgb,var(--ok) 40%,var(--line)); }
-.badge.bad { color:var(--bad); border-color:color-mix(in srgb,var(--bad) 45%,var(--line)); }
+.badge.cited { color:color-mix(in srgb,var(--ok) 75%,var(--ink)); border-color:color-mix(in srgb,var(--ok) 40%,var(--line)); }
+.badge.unverified { color:color-mix(in srgb,var(--warn) 75%,var(--ink)); border-color:color-mix(in srgb,var(--warn) 45%,var(--line)); }
+.badge.ok { color:color-mix(in srgb,var(--ok) 75%,var(--ink)); border-color:color-mix(in srgb,var(--ok) 40%,var(--line)); }
+.badge.bad { color:color-mix(in srgb,var(--bad) 75%,var(--ink)); border-color:color-mix(in srgb,var(--bad) 45%,var(--line)); }
 .badge.skip { color:var(--ink-3); }
 
 /* the verdict */

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
 <meta name="robots" content="noindex, nofollow">
-<title>PhilHealth Konsulta Claim Helper · Open MSME</title>
+<title>PhilHealth YAKAP (formerly Konsulta) Claim Helper · Open MSME</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <script src="assets/theme-init.js"></script>
 <link rel="stylesheet" href="assets/style.css">
@@ -16,7 +16,7 @@
 
 <header class="topbar">
   <div class="wrap">
-    <span class="brand"><span class="dot"></span> Konsulta Claim Helper <span class="tag">Open MSME</span></span>
+    <span class="brand"><span class="dot"></span> YAKAP Claim Helper <span class="tag">Open MSME</span></span>
     <span class="sp"></span>
     <span class="tag" id="data-file" title="Where this clinic's register is stored"></span>
     <button class="themer" type="button" data-themer>Theme</button>
@@ -27,20 +27,22 @@
 
   <section class="hero">
     <p class="eyebrow">Primary care · Philippines</p>
-    <h1>Konsulta member records, rendered services and the claim package</h1>
-    <p class="lede">Register members, record profiling data and what was rendered, and check a claim package for completeness before it goes anywhere — with every requirement saying whether it is sourced or whether it is this tool's own reading of the package.</p>
+    <h1>YAKAP member records, encounters and a completeness check</h1>
+    <p class="lede">Register members, record profiling data, empanelment and what was rendered at each encounter, and check it for completeness — with every requirement saying whether it is sourced or whether it is this tool's own reading of the package. YAKAP (Yaman ng Kalusugan Program) is what PhilHealth's Konsulta package became in 2025.</p>
+    <p class="lede"><strong>From 1 January 2027 (PhilHealth Circular No. 2026-0025) the claim is the upload of each encounter's health data through a PhilHealth-certified EMR, due within 5 calendar days; eKonsulta takes no new data after 31 December 2026.</strong> This tool submits nothing and its export is not accepted by PhilHealth. PhilHealth pays a yearly capitation per empanelled member, not a fee per visit.</p>
     <div class="who">
-      <span class="pill">PhilHealth Konsulta provider clinics</span>
-      <span class="pill reg">RA 11223 · RA 10173</span>
+      <span class="pill">PhilHealth YAKAP (formerly Konsulta) clinics</span>
+      <span class="pill reg">PC 2025-0017 · PC 2026-0025 · RA 10173</span>
       <span class="pill">Runs on your machine, offline</span>
     </div>
   </section>
 
   <div class="rulebar" id="rulebar">
-    <strong>The requirement set this tool checks against is its own working interpretation of the Konsulta package.</strong>
+    <strong>The requirement set this tool checks against is its own working interpretation of the YAKAP package.</strong>
     <span id="rulebar-counts"></span>
     <button class="btn ghost small" type="button" data-tab-jump="rules">Read the requirement set</button>
   </div>
+  <div class="rulebar" id="rules-behind" role="alert" hidden></div>
 
   <nav class="tabs seg" aria-label="Sections">
     <button type="button" data-tab="members" aria-pressed="true">Members</button>
@@ -140,6 +142,9 @@
         <label for="service-notes">Notes</label>
         <div class="inp"><input type="text" id="service-notes"></div>
       </div>
+      <h3 class="sub">Checked on each encounter</h3>
+      <p class="hint">Each line you record is checked as its own encounter. The upload date can be added later as a correction of this entry.</p>
+      <div id="service-checks"></div>
       <div class="field" id="service-correction-field" hidden>
         <label for="service-reason">Why is this entry being corrected? <span class="hint">required</span></label>
         <div class="inp"><input type="text" id="service-reason"></div>
@@ -155,6 +160,7 @@
   <!-- ───────── claims ───────── -->
   <section class="card panel" id="panel-claims" hidden>
     <h2>Claim packages</h2>
+    <p class="hint">A claim here is this tool's own grouping of encounters for checking. PhilHealth does not take it: under YAKAP each encounter's upload through a certified EMR is the claim from 1 January 2027.</p>
 
     <h3 class="sub">Assemble a claim</h3>
     <form id="claim-form" autocomplete="off">

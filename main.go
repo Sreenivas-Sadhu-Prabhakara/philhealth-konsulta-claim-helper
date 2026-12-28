@@ -1,5 +1,5 @@
-// Command philhealth-konsulta-claim-helper keeps a PhilHealth Konsulta
-// provider's member registrations, profiling data and rendered services in one
+// Command philhealth-konsulta-claim-helper keeps a PhilHealth YAKAP (formerly
+// Konsulta) clinic's member registrations, profiling data and rendered services in one
 // append-only local register, checks a claim package for completeness against
 // an editable requirement set, and exports exactly what was entered.
 //
@@ -11,10 +11,12 @@
 //
 // What it is not: it is not connected to PhilHealth, it submits nothing, and
 // the requirement set it checks against is this tool's working interpretation
-// of the Konsulta package rather than a copy of any PhilHealth issuance. Every
+// of the YAKAP package rather than a copy of any PhilHealth issuance. Every
 // requirement says, wherever it appears, whether an instrument is quoted
-// against it or whether it is an assumption. Verify the set against the current
-// PhilHealth Konsulta circular before submitting anything.
+// against it or whether it is an assumption. From 1 January 2027 the claim is
+// the upload of each encounter's data through a PhilHealth-certified EMR
+// (Circular 2026-0025); this tool's export is not that. Verify the set against
+// PhilHealth Circulars 2025-0017 and 2026-0025 before relying on it.
 //
 // The register holds members' PhilHealth Identification Numbers and profiling
 // data, which is personal information about a person's health. Nothing about it
@@ -82,19 +84,31 @@ func run(addr, data, rulesPath string) error {
 
 	counts := rules.Summarise()
 	out := log.New(os.Stdout, "", 0)
-	out.Printf("PhilHealth Konsulta claim helper")
+	out.Printf("PhilHealth YAKAP (formerly Konsulta) claim helper")
 	out.Printf("  open       http://%s", listener.Addr().String())
 	out.Printf("  data file  %s", store.Path())
 	out.Printf("  rules      %s — %d requirements, %d quoting an instrument, %d unverified",
 		source, counts.Total, counts.Cited, counts.Unverified)
 	out.Printf("  offline    nothing is sent anywhere; stop with Ctrl-C")
-	out.Printf("  note       the requirement set is this tool's working interpretation of the Konsulta")
-	out.Printf("             package. Verify it against the current PhilHealth Konsulta circular.")
+	out.Printf("  note       the requirement set is this tool's working interpretation of the YAKAP")
+	out.Printf("             package. Verify it against PhilHealth Circulars 2025-0017 and 2026-0025.")
+	if behind := rulesBehind(rules); len(behind) > 0 {
+		out.Printf("  WARNING    your requirement set lacks %d requirement(s) the built-in set has; open the app to add them", len(behind))
+	}
 
 	if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	return nil
+}
+
+// rulesBehind lists the built-in requirements a clinic's own set lacks.
+func rulesBehind(rules *konsulta.Rules) []konsulta.Requirement {
+	shipped, err := konsulta.DefaultRules()
+	if err != nil {
+		return nil
+	}
+	return rules.Behind(shipped)
 }
 
 // loadRules reads the requirement set: the clinic's own file if one was given,
@@ -108,7 +122,7 @@ func loadRules(path string) (*konsulta.Rules, string, error) {
 		if err != nil {
 			return nil, "", fmt.Errorf("the built-in requirement set is broken: %w", err)
 		}
-		return rules, "built in", nil
+		return rules, builtInSource, nil
 	}
 	raw, err := os.ReadFile(path)
 	if err != nil {

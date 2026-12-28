@@ -1,6 +1,6 @@
 {
-  "version": "working-interpretation-1",
-  "notice": "This requirement set is this tool's working interpretation of what a PhilHealth Konsulta claim package has to contain. It is NOT a copy of any PhilHealth issuance. Verify against the current PhilHealth Konsulta circular, and against what your own PhilHealth regional office asks of your facility, before you submit anything. Every requirement below carries its own status: 'cited' means a named instrument is quoted against it, 'unverified' means this tool could not source it and you are looking at an assumption. Edit this file to match the requirements you were actually given.",
+  "version": "working-interpretation-2-yakap",
+  "notice": "This requirement set is this tool's working interpretation of what PhilHealth's YAKAP primary care benefit (Yaman ng Kalusugan Program, which grew out of the Konsulta package in 2025) asks a clinic to record. It is NOT a copy of any PhilHealth issuance. Encounters up to 31 December 2026 fall under PhilHealth Circular No. 2024-0013 together with Circular No. 2025-0017 (selection and empanelment). Encounters from 1 January 2027 fall under Circular No. 2026-0025, which repeals 2024-0013 and amends 2025-0017. Each requirement with a 'from' date judges only encounters on or after that date, so a claim made under the earlier rule keeps the earlier rule. PhilHealth pays a yearly capitation per empanelled member, not a fee per visit. From 1 January 2027 the complete upload of each encounter's health data through a PhilHealth-certified EMR counts as the claim, due in real time or within 5 calendar days; eKonsulta takes no new data after 31 December 2026, except a clinic's pending 2026 data. This tool submits nothing, and its export is not a file PhilHealth accepts. Verify against those circulars, any later YAKAP issuance, and what your own PhilHealth office asks of your facility. Every requirement below carries its own status: 'cited' means a named instrument is quoted against it, 'unverified' means this tool could not source it and you are looking at an assumption. Edit this file to match the requirements you were actually given.",
   "reviewedOn": "",
   "reviewedBy": "",
   "serviceCategories": [
@@ -32,7 +32,7 @@
       "kind": "present",
       "severity": "blocking",
       "status": "unverified",
-      "help": "A claim has to say who it is for. The exact name fields a Konsulta submission carries, and how they are split, are not asserted here."
+      "help": "A claim has to say who it is for. The exact name fields a YAKAP submission carries, and how they are split, are not asserted here."
     },
     {
       "id": "givenName",
@@ -119,11 +119,36 @@
       "id": "registeredOn",
       "field": "registeredOn",
       "group": "Who the claim is for",
-      "label": "Date the member registered with this facility",
+      "label": "Date the member selected or was assigned to this facility",
       "kind": "date_not_future",
       "severity": "blocking",
       "status": "unverified",
-      "help": "Konsulta runs on a member being registered with one accredited provider. The registration mechanics, the effective dates and any transfer rules are PhilHealth's and are not reimplemented here: this is simply the date your facility recorded."
+      "help": "Under YAKAP a beneficiary selects, or is assigned to, one accredited YAKAP clinic (older issuances called this registration), and is then empanelled through the first patient encounter and the YAKAP Empanelment Slip below. The selection mechanics, the effective dates and any transfer rules are PhilHealth's and are not reimplemented here: this is simply the date your facility recorded."
+    },
+    {
+      "id": "firstEncounterDate",
+      "field": "",
+      "group": "YAKAP empanelment",
+      "label": "Date of the first patient encounter (FPE)",
+      "kind": "date_not_future",
+      "severity": "blocking",
+      "status": "cited",
+      "source": "PhilHealth Circular No. 2025-0017, Section V.E.1.b (identity check before the FPE, signed agreement after it); Circular No. 2026-0025, Annex E (FPE date field)",
+      "from": "2026-01-01",
+      "help": "The first patient encounter, or health profiling, comes before empanelment. Applied to encounters from 1 January 2026, the day Circular 2025-0017 made the Mutual Care Agreement that follows it mandatory. A beneficiary who stays with the same clinic does not need a new FPE each year (Circular 2026-0025, Section V.B.2.g.1)."
+    },
+    {
+      "id": "yakapEmpanelment",
+      "field": "",
+      "group": "YAKAP empanelment",
+      "label": "Date this year's YAKAP Empanelment Slip (YES) or Mutual Care Agreement (MCA) was signed",
+      "kind": "date_in_encounter_year",
+      "severity": "blocking",
+      "status": "cited",
+      "source": "PhilHealth Circular No. 2025-0017, Sections V.E.1.b.2 and VI.B (MCA after the FPE, required from 1 January 2026); Advisory No. 2025-0077 of 23 December 2025; Circular No. 2026-0025, Sections V.A.2.e and V.B.2.g (valid for one calendar year, renewed every year, retention from 1 October)",
+      "from": "2026-01-01",
+      "renewalFrom": "10-01",
+      "help": "Signed after the first patient encounter. A YES/MCA is valid for one calendar year and has to be renewed every year to keep the member empanelled with your clinic, so the date has to fall in the calendar year of the latest encounter, or on or after 1 October of the year before it, when retention for the next year may begin. When you renew, correct this date to the new slip's: the old date stays in the register trail. Encounters before 1 January 2026 are judged without it."
     },
     {
       "id": "privacyConsent",
@@ -145,7 +170,7 @@
       "kind": "present",
       "severity": "blocking",
       "status": "unverified",
-      "help": "Name and, if you have it, the PRC licence number of whoever actually saw the member. What identifier a Konsulta submission wants for the attending professional is not asserted here."
+      "help": "Name and, if you have it, the PRC licence number of whoever actually saw the member. What identifier a YAKAP submission wants for the attending professional is not asserted here."
     },
     {
       "id": "heightCm",
@@ -238,7 +263,7 @@
       "options": ["done", "not done"],
       "severity": "advisory",
       "status": "unverified",
-      "help": "Whether the facility's own risk screening was done at this visit. Which instrument, and whether Konsulta requires a particular one, is not asserted here."
+      "help": "Whether the facility's own risk screening was done at this visit. Which instrument, and whether YAKAP requires a particular one, is not asserted here."
     },
     {
       "id": "consultationService",
@@ -252,6 +277,32 @@
       "help": "A claim with no visit in it is this tool's idea of obviously incomplete, not a rule it read anywhere."
     },
     {
+      "id": "pcuLiveness",
+      "field": "",
+      "group": "Each encounter",
+      "label": "Identity and liveness check through the PhilHealth Check Utility (PCU)",
+      "kind": "encounter_one_of",
+      "options": ["PCU liveness check done", "PCU could not validate; Patient Verification Code (PVC) validated"],
+      "severity": "blocking",
+      "status": "cited",
+      "source": "PhilHealth Circular No. 2025-0017, Section V.E.1 (PCU before the FPE and before each consultation); Advisory No. 2025-0077 of 23 December 2025 (after every patient encounter); Circular No. 2026-0025, Sections V.B.3.l.1 to l.3 (PVC when the PCU cannot validate) and V.B.5.p.1 (no liveness check returns the transaction to the clinic)",
+      "from": "2025-11-16",
+      "help": "Recorded on every service line, because each line is checked as its own encounter: a consultation and the medicine given at it both need it. Applied from 16 November 2025, this tool's count of 30 days after Circular 2025-0017 was published on 17 October 2025 (the publication date as Advisory 2025-0077 gives it): check that date. A missing check returns the transaction to the clinic, which then has 60 calendar days to correct it before it is denied. Manual verification with a government ID, which Circular 2026-0025 allows when the PCU and the PVC are both unavailable, needs PhilHealth's approval, so this tool does not count it as done."
+    },
+    {
+      "id": "ehrUploaded",
+      "field": "",
+      "group": "Each encounter",
+      "label": "Date this encounter's health data was uploaded through your PhilHealth-certified EMR",
+      "kind": "encounter_date",
+      "withinDays": 5,
+      "severity": "blocking",
+      "status": "cited",
+      "source": "PhilHealth Circular No. 2026-0025, Sections V.B.6.d (EMR only; eKonsulta not accepted from 1 January 2027), V.B.6.j (the upload is the claim) and V.B.6.k (real time or within 5 calendar days)",
+      "from": "2027-01-01",
+      "help": "From 1 January 2027 the complete upload of the mandatory health data for each encounter (first encounter, consultation, laboratory test or medicine) counts as filing the claim. It is due in real time or within 5 calendar days after the encounter. A later upload is not refused: PhilHealth puts it in the next payment cycle, and this tool shows it as a warning. Certified EMR providers are listed at https://www.philhealth.gov.ph/partners/csp/. Encounters up to 31 December 2026 are judged without this rule; under Advisory 2025-0077 eKonsulta clinics encoded and submitted daily, and pending 2026 data may still go through eKonsulta after 31 December 2026."
+    },
+    {
       "id": "screeningService",
       "field": "",
       "group": "What was rendered",
@@ -260,7 +311,7 @@
       "categories": ["screening"],
       "severity": "advisory",
       "status": "unverified",
-      "help": "Advisory. What the Konsulta package actually covers — which screenings, which laboratory tests, which medicines — is set by PhilHealth and is deliberately not listed in this tool. Nothing here is a benefit schedule."
+      "help": "Advisory. What the YAKAP package actually covers — which screenings, which laboratory tests, which medicines — is set by PhilHealth and is deliberately not listed in this tool. Nothing here is a benefit schedule."
     }
   ]
 }

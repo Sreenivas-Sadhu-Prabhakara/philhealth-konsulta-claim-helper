@@ -30,7 +30,10 @@ type Finding struct {
 	Help   string `json:"help"`
 	// Detail says what specifically failed, or why the requirement does not
 	// apply. It never repeats the value of a requirement marked sensitive.
-	Detail     string `json:"detail"`
+	Detail string `json:"detail"`
+	// Warning is set on a satisfied finding when the thing was done but not
+	// on time — an upload after its deadline. It never blocks a claim.
+	Warning    string `json:"warning,omitempty"`
 	Satisfied  bool   `json:"satisfied"`
 	Applicable bool   `json:"applicable"`
 }
@@ -48,6 +51,7 @@ type ReportCounts struct {
 	NotApplicable    int `json:"notApplicable"`
 	BlockingFailed   int `json:"blockingFailed"`
 	AdvisoryFailed   int `json:"advisoryFailed"`
+	Warnings         int `json:"warnings"`
 	FailedUnverified int `json:"failedUnverified"`
 	// BlockingUnverified is how many of the requirements that could have made
 	// this claim incomplete are ones this tool could not source. It is shown
@@ -119,8 +123,20 @@ func Validate(rules *Rules, member Member, services []Service, asOf Date) Report
 			continue
 		}
 
-		finding.Satisfied, finding.Detail = check(req, member, services, rules, asOf)
+		if applies, why := appliesOnDates(req, services, asOf); !applies {
+			finding.Applicable = false
+			finding.Satisfied = true
+			finding.Detail = why
+			report.Findings = append(report.Findings, finding)
+			report.Counts.NotApplicable++
+			continue
+		}
+
+		finding.Satisfied, finding.Detail, finding.Warning = check(req, member, services, rules, asOf)
 		report.Findings = append(report.Findings, finding)
+		if finding.Warning != "" {
+			report.Counts.Warnings++
+		}
 
 		report.Counts.Applicable++
 		if req.Blocking() && finding.Unverified() {
@@ -180,8 +196,122 @@ func ValidateClaim(l *Ledger, rules *Rules, claimRef string, asOf Date) (Report,
 	return report, nil
 }
 
-// check runs one requirement against the record and says what failed.
-func check(req Requirement, member Member, services []Service, rules *Rules, asOf Date) (bool, string) {
+// appliesOnDates decides whether a requirement with a From date applies. A
+// rule judges only the encounters dated on or after the day it took effect, so
+// a claim or record made under the earlier rule keeps the earlier rule. A
+// member's record with no services yet is judged as of the day asked about.
+func appliesOnDates(req Requirement, services []Service, asOf Date) (bool, string) {
+	from := req.FromDate()
+	if from.Zero() {
+		return true, ""
+	}
+	if len(services) == 0 {
+		if asOf.Before(from) {
+			return false, fmt.Sprintf("does not apply: this rule applies from %s", from)
+		}
+		return true, ""
+	}
+	for _, s := range services {
+		if !s.Date.Before(from) {
+			return true, ""
+		}
+	}
+	return false, fmt.Sprintf("does not apply: this rule applies to encounters from %s, and every service here is dated before that", from)
+}
+
+// encountersFrom is the services a dated requirement judges.
+func encountersFrom(req Requirement, services []Service) []Service {
+	from := req.FromDate()
+	var out []Service
+	for _, s := range services {
+		if from.Zero() || !s.Date.Before(from) {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func days(n int) string {
+	if n == 1 {
+		return "1 day"
+	}
+	return fmt.Sprintf("%d days", n)
+}
+
+// encounterName names a service in a finding. Services carry no reference
+// here, so the date and the clinic's own description identify it.
+func encounterName(s Service) string {
+	return fmt.Sprintf("%s on %s", s.Description, s.Date)
+}
+
+// checkEncounters runs a requirement made on each encounter. It names every
+// encounter that fails, never just a count.
+func checkEncounters(req Requirement, services []Service, asOf Date) (bool, string, string) {
+	encounters := encountersFrom(req, services)
+	if len(encounters) == 0 {
+		return false, "this claim has no rendered services in it at all", ""
+	}
+	var gaps, late []string
+	for _, s := range encounters {
+		value := strings.TrimSpace(s.Checks[req.ID])
+		switch req.Kind {
+		case KindEncounterOneOf:
+			ok := false
+			for _, option := range req.Options {
+				if strings.EqualFold(value, strings.TrimSpace(option)) {
+					ok = true
+				}
+			}
+			if !ok {
+				gaps = append(gaps, encounterName(s)+": not recorded as "+strings.Join(req.Options, " or "))
+			}
+		case KindEncounterDate:
+			due := s.Date.AddDays(req.WithinDays)
+			if value == "" {
+				switch {
+				case req.WithinDays == 0:
+					gaps = append(gaps, encounterName(s)+": no date recorded")
+				case asOf.After(due):
+					gaps = append(gaps, fmt.Sprintf("%s: no date recorded, and the %d-day limit was %s", encounterName(s), req.WithinDays, due))
+				default:
+					gaps = append(gaps, fmt.Sprintf("%s: no date recorded yet; due by %s", encounterName(s), due))
+				}
+				continue
+			}
+			parsed, err := ParseDate(value)
+			switch {
+			case err != nil:
+				gaps = append(gaps, fmt.Sprintf("%s: %q is not a date in YYYY-MM-DD form", encounterName(s), value))
+			case parsed.Before(s.Date):
+				gaps = append(gaps, fmt.Sprintf("%s: recorded as %s, before the encounter itself", encounterName(s), parsed))
+			case parsed.After(asOf):
+				gaps = append(gaps, fmt.Sprintf("%s: recorded as %s, which is after %s", encounterName(s), parsed, asOf))
+			case req.WithinDays > 0 && parsed.After(due):
+				late = append(late, fmt.Sprintf("%s: recorded as %s, %s after the limit of %s", encounterName(s), parsed, days(DaysBetween(due, parsed)), due))
+			}
+		}
+	}
+	if len(gaps) > 0 {
+		return false, strings.Join(gaps, "; "), ""
+	}
+	detail := fmt.Sprintf("recorded for all %d encounters it applies to", len(encounters))
+	if len(encounters) == 1 {
+		detail = "recorded for the one encounter it applies to"
+	}
+	return true, detail, strings.Join(late, "; ")
+}
+
+// check runs one requirement against the record and says what failed, and,
+// for a requirement that was met late, what was late.
+func check(req Requirement, member Member, services []Service, rules *Rules, asOf Date) (bool, string, string) {
+	if req.PerEncounter() {
+		return checkEncounters(req, services, asOf)
+	}
+	ok, detail := checkOne(req, member, services, rules, asOf)
+	return ok, detail, ""
+}
+
+func checkOne(req Requirement, member Member, services []Service, rules *Rules, asOf Date) (bool, string) {
 	if req.Kind == KindServiceIn {
 		var labels []string
 		for _, id := range req.Categories {
@@ -249,6 +379,39 @@ func check(req Requirement, member Member, services []Service, rules *Rules, asO
 			return false, fmt.Sprintf("dated %s, which is after %s", parsed, asOf)
 		}
 		return true, fmt.Sprintf("dated %s", parsed)
+
+	case KindDateInEncounterYear:
+		if trimmed == "" {
+			return false, "no date is recorded"
+		}
+		parsed, err := ParseDate(trimmed)
+		if err != nil {
+			return false, fmt.Sprintf("%s is not a date in YYYY-MM-DD form", shown(req, trimmed))
+		}
+		if parsed.After(asOf) {
+			return false, fmt.Sprintf("dated %s, which is after %s", parsed, asOf)
+		}
+		// The year that matters is the latest encounter's: a document valid
+		// for one calendar year has to be that year's.
+		year := asOf.Year
+		if encounters := encountersFrom(req, services); len(encounters) > 0 {
+			year = encounters[0].Date.Year
+			for _, s := range encounters {
+				if s.Date.Year > year {
+					year = s.Date.Year
+				}
+			}
+		}
+		if req.RenewalFrom != "" && parsed.Year == year-1 {
+			opens := MustParseDate(fmt.Sprintf("%04d-%s", year-1, req.RenewalFrom))
+			if !parsed.Before(opens) {
+				return true, fmt.Sprintf("dated %s, in the renewal window that opens on %s, so counted for %d", parsed, opens, year)
+			}
+		}
+		if parsed.Year != year {
+			return false, fmt.Sprintf("dated %s, but it has to be renewed every calendar year and the latest encounter here is in %d; record the date of the %d one", parsed, year, year)
+		}
+		return true, fmt.Sprintf("dated %s, in %d", parsed, year)
 	}
 
 	// Rules.Check refuses an unknown kind when the file is loaded, so this is

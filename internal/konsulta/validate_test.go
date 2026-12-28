@@ -38,6 +38,8 @@ func completeMember() Member {
 			"socialHistory":      "Non-smoker; no alcohol; walks to market daily",
 			"allergies":          "None reported",
 			"riskAssessment":     "done",
+			"firstEncounterDate": "2026-01-08",
+			"yakapEmpanelment":   "2026-01-08",
 		},
 	}
 }
@@ -47,10 +49,12 @@ func completeServices() []Service {
 		{
 			MemberRef: "M0001", Date: MustParseDate("2026-03-04"), Category: "consultation",
 			Description: "Follow-up consultation", Quantity: 1, Amount: 0,
+			Checks: map[string]string{"pcuLiveness": "PCU liveness check done"},
 		},
 		{
 			MemberRef: "M0001", Date: MustParseDate("2026-03-04"), Category: "screening",
 			Description: "Blood pressure and blood sugar screening", Quantity: 1, Amount: 0,
+			Checks: map[string]string{"pcuLiveness": "PCU liveness check done"},
 		},
 	}
 }

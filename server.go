@@ -6,7 +6,11 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/sreenivas-sadhu-prabhakara/philhealth-konsulta-claim-helper/internal/konsulta"
 )
@@ -26,15 +30,25 @@ const maxBodyBytes = 1 << 20 // 1 MiB
 // this tool is small enough not to need one.
 type Server struct {
 	store       *Store
+	rulesMu     sync.RWMutex
 	rules       *konsulta.Rules
 	rulesSource string
-	ui          fs.FS
-	mux         *http.ServeMux
+	// rulesPath is the clinic's own requirement set file, empty when the
+	// built-in set is in use.
+	rulesPath string
+	ui        fs.FS
+	mux       *http.ServeMux
 }
+
+// builtInSource is how the built-in requirement set is named on screen.
+const builtInSource = "built in"
 
 // NewServer builds the router.
 func NewServer(store *Store, rules *konsulta.Rules, rulesSource string, ui fs.FS) *Server {
 	s := &Server{store: store, rules: rules, rulesSource: rulesSource, ui: ui, mux: http.NewServeMux()}
+	if rulesSource != builtInSource {
+		s.rulesPath = rulesSource
+	}
 	s.routes()
 	return s
 }
@@ -61,6 +75,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/claim", s.handlePostClaim)
 	s.mux.HandleFunc("POST /api/withdraw", s.handleWithdraw)
 	s.mux.HandleFunc("PUT /api/facility", s.handlePutFacility)
+	s.mux.HandleFunc("POST /api/rules/adopt", s.handleAdoptRules)
 }
 
 // ---------- reads ----------
@@ -105,6 +120,10 @@ type stateResponse struct {
 	Claims      []claimSummary     `json:"claims"`
 	Sources     []string           `json:"sources"`
 	Package     packageDescription `json:"packageFormat"`
+	// RulesBehind lists the built-in requirements the clinic's own
+	// requirement set does not carry: empty with the built-in set.
+	RulesBehind    []konsulta.Requirement `json:"rulesBehind"`
+	ShippedVersion string                 `json:"shippedVersion"`
 }
 
 type packageDescription struct {
@@ -118,17 +137,25 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	rules := s.currentRules()
+	shipped, err := konsulta.DefaultRules()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
 	out := stateResponse{
-		Today:       asOf,
-		DataFile:    s.store.Path(),
-		RulesSource: s.rulesSource,
-		Rules:       s.rules,
-		RuleCounts:  s.rules.Summarise(),
-		KnownFields: konsulta.KnownFields,
-		Members:     []memberSummary{},
-		Claims:      []claimSummary{},
-		Sources:     s.rules.Sources(),
-		Package:     packageDescription{Format: konsulta.PackageFormat, Version: konsulta.PackageFormatVersion},
+		Today:          asOf,
+		DataFile:       s.store.Path(),
+		RulesSource:    s.rulesSource,
+		Rules:          rules,
+		RuleCounts:     rules.Summarise(),
+		KnownFields:    konsulta.KnownFields,
+		Members:        []memberSummary{},
+		Claims:         []claimSummary{},
+		Sources:        rules.Sources(),
+		Package:        packageDescription{Format: konsulta.PackageFormat, Version: konsulta.PackageFormatVersion},
+		RulesBehind:    rules.Behind(shipped),
+		ShippedVersion: shipped.Version,
 	}
 
 	s.store.Read(func(l *konsulta.Ledger) {
@@ -143,7 +170,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 			// A member's own record is checked against the requirements about
 			// the member. Whether a claim holds a consultation is a question
 			// about a claim, and it is asked where a claim is.
-			report := konsulta.Validate(s.rules.WithoutServiceChecks(), member, rendered, asOf)
+			report := konsulta.Validate(rules.WithoutServiceChecks(), member, rendered, asOf)
 			out.Members = append(out.Members, memberSummary{
 				Ref:            rec.Ref,
 				Name:           member.DisplayName(),
@@ -170,7 +197,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if !rec.Void {
-				if report, err := konsulta.ValidateClaim(l, s.rules, rec.Ref, asOf); err == nil {
+				if report, err := konsulta.ValidateClaim(l, rules, rec.Ref, asOf); err == nil {
 					summary.Complete = report.Complete
 					summary.Blocking = report.Counts.BlockingFailed
 					summary.Unverified = report.Counts.BlockingUnverified
@@ -233,7 +260,7 @@ func (s *Server) handleMember(w http.ResponseWriter, r *http.Request) {
 			})
 			rendered = append(rendered, *sv.Live.Service)
 		}
-		out.Report = konsulta.Validate(s.rules.WithoutServiceChecks(), member, rendered, asOf)
+		out.Report = konsulta.Validate(s.currentRules().WithoutServiceChecks(), member, rendered, asOf)
 		out.Report.MemberRef = rec.Ref
 
 		for _, claimRec := range l.Records(konsulta.EntryClaim) {
@@ -284,7 +311,7 @@ func (s *Server) handleClaim(w http.ResponseWriter, r *http.Request) {
 			failure = fmt.Errorf("there is no claim %s on the register", ref)
 			return
 		}
-		report, err := konsulta.ValidateClaim(l, s.rules, ref, asOf)
+		report, err := konsulta.ValidateClaim(l, s.currentRules(), ref, asOf)
 		if err != nil {
 			failure = err
 			return
@@ -331,7 +358,7 @@ func (s *Server) handleExport(w http.ResponseWriter, r *http.Request) {
 	var raw []byte
 	var failure error
 	s.store.Read(func(l *konsulta.Ledger) {
-		pkg, err := konsulta.BuildPackage(l, s.rules, ref, asOf)
+		pkg, err := konsulta.BuildPackage(l, s.currentRules(), ref, asOf)
 		if err != nil {
 			failure = err
 			return
@@ -445,10 +472,13 @@ type serviceRequest struct {
 	Quantity    int           `json:"quantity"`
 	// Amount is pesos as the clinic typed them. It is parsed here, by the one
 	// tested parser, so no arithmetic on money ever happens in the browser.
-	Amount   string `json:"amount"`
-	Notes    string `json:"notes"`
-	Corrects string `json:"corrects"`
-	Reason   string `json:"reason"`
+	Amount string `json:"amount"`
+	Notes  string `json:"notes"`
+	// Checks are the answers to the requirements made on each encounter,
+	// keyed by requirement id.
+	Checks   map[string]string `json:"checks"`
+	Corrects string            `json:"corrects"`
+	Reason   string            `json:"reason"`
 }
 
 func (s *Server) handlePostService(w http.ResponseWriter, r *http.Request) {
@@ -467,9 +497,18 @@ func (s *Server) handlePostService(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	if _, ok := s.rules.Category(in.Category); !ok {
+	rules := s.currentRules()
+	if _, ok := rules.Category(in.Category); !ok {
 		writeError(w, http.StatusBadRequest, fmt.Errorf("%q is not a service category in this requirement set", in.Category))
 		return
+	}
+	// An answer keyed to anything but a per-encounter requirement would sit
+	// in the file and be read by nothing, so it is refused.
+	for id := range in.Checks {
+		if req, ok := rules.Find(id); !ok || !req.PerEncounter() {
+			writeError(w, http.StatusBadRequest, fmt.Errorf("%q is not a requirement checked on each encounter in this requirement set", id))
+			return
+		}
 	}
 	quantity := in.Quantity
 	if quantity == 0 {
@@ -478,6 +517,7 @@ func (s *Server) handlePostService(w http.ResponseWriter, r *http.Request) {
 	service := konsulta.Service{
 		MemberRef: in.MemberRef, Date: in.Date, Category: in.Category, Code: in.Code,
 		Description: in.Description, Quantity: quantity, Amount: amount, Notes: in.Notes,
+		Checks: in.Checks,
 	}
 	s.appendEntry(w, konsulta.Entry{
 		Kind: konsulta.EntryService, Service: &service,
@@ -596,6 +636,85 @@ func (s *Server) handlePutFacility(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.handleState(w, r)
+}
+
+// ---------- the requirement set ----------
+
+func (s *Server) currentRules() *konsulta.Rules {
+	s.rulesMu.RLock()
+	defer s.rulesMu.RUnlock()
+	return s.rules
+}
+
+// handleAdoptRules adds the built-in requirements the clinic's own file lacks
+// to that file, when the clinic asks for it. The file as it was is kept beside
+// it first; nothing already in it is changed; the new set is checked before it
+// is written and is used only once the write has succeeded.
+func (s *Server) handleAdoptRules(w http.ResponseWriter, r *http.Request) {
+	if s.rulesPath == "" {
+		writeError(w, http.StatusBadRequest, fmt.Errorf("the built-in requirement set is in use; there is nothing to update"))
+		return
+	}
+	shipped, err := konsulta.DefaultRules()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	s.rulesMu.Lock()
+	defer s.rulesMu.Unlock()
+
+	raw, err := os.ReadFile(s.rulesPath)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, fmt.Errorf("could not read %s: %w", s.rulesPath, err))
+		return
+	}
+	onDisk, err := konsulta.LoadRules(raw)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, fmt.Errorf("%s: %w", s.rulesPath, err))
+		return
+	}
+	missing := onDisk.Behind(shipped)
+	if len(missing) == 0 {
+		s.rules = onDisk
+		writeJSON(w, http.StatusOK, map[string]any{"added": 0})
+		return
+	}
+	updated, err := onDisk.WithAdded(missing)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	encoded, err := json.MarshalIndent(updated, "", "  ")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	backup := s.rulesPath + ".before-" + time.Now().UTC().Format("20060102T150405Z")
+	if err := os.WriteFile(backup, raw, 0o600); err != nil {
+		writeError(w, http.StatusInternalServerError, fmt.Errorf("could not keep a copy of %s: %w", s.rulesPath, err))
+		return
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(s.rulesPath), ".rules-*.tmp")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	_, werr := tmp.Write(append(encoded, '\n'))
+	cerr := tmp.Close()
+	if werr == nil && cerr == nil {
+		werr = os.Rename(tmp.Name(), s.rulesPath)
+	}
+	if werr != nil || cerr != nil {
+		_ = os.Remove(tmp.Name())
+		writeError(w, http.StatusInternalServerError, fmt.Errorf("could not write %s: %v %v", s.rulesPath, werr, cerr))
+		return
+	}
+	s.rules = updated
+	ids := make([]string, 0, len(missing))
+	for _, req := range missing {
+		ids = append(ids, req.ID)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"added": len(missing), "ids": ids, "backup": backup})
 }
 
 // ---------- plumbing ----------

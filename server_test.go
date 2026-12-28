@@ -89,6 +89,8 @@ func memberBody(pin string) map[string]any {
 			"socialHistory":      "Non-smoker",
 			"allergies":          "None reported",
 			"riskAssessment":     "done",
+			"firstEncounterDate": "2026-01-08",
+			"yakapEmpanelment":   "2026-01-08",
 		},
 	}}
 }
@@ -108,9 +110,11 @@ func TestTheWholeJourney(t *testing.T) {
 	var serviceRefs []string
 	for _, service := range []map[string]any{
 		{"memberRef": memberRef, "date": "2026-03-02", "category": "consultation",
-			"description": "Follow-up consultation", "quantity": 1, "amount": "250.00"},
+			"description": "Follow-up consultation", "quantity": 1, "amount": "250.00",
+			"checks": map[string]string{"pcuLiveness": "PCU liveness check done"}},
 		{"memberRef": memberRef, "date": "2026-03-02", "category": "screening",
-			"description": "Blood pressure and blood sugar screening", "quantity": 1, "amount": "75.50"},
+			"description": "Blood pressure and blood sugar screening", "quantity": 1, "amount": "75.50",
+			"checks": map[string]string{"pcuLiveness": "PCU liveness check done"}},
 	} {
 		got := mustDo(t, s, "POST", "/api/service"+asOf, service)
 		serviceRefs = append(serviceRefs, got["ref"].(string))
@@ -131,7 +135,7 @@ func TestTheWholeJourney(t *testing.T) {
 		t.Fatalf("total = %v centavos, want 32550", report["totalCentavos"])
 	}
 	// Even a complete verdict carries the standing of the rules behind it.
-	if !strings.Contains(strings.ToLower(inner["notice"].(string)), "konsulta circular") {
+	if !strings.Contains(strings.ToLower(inner["notice"].(string)), "circular no. 2026-0025") {
 		t.Fatal("the report came back without its notice")
 	}
 	if inner["counts"].(map[string]any)["blockingUnverified"].(float64) == 0 {
@@ -335,7 +339,7 @@ func TestStateCarriesTheRuleSetAndItsStanding(t *testing.T) {
 	state := mustDo(t, s, "GET", "/api/state", nil)
 
 	rules := state["rules"].(map[string]any)
-	if !strings.Contains(strings.ToLower(rules["notice"].(string)), "philhealth konsulta circular") {
+	if !strings.Contains(strings.ToLower(rules["notice"].(string)), "circular no. 2026-0025") {
 		t.Fatal("the interface is handed a rule set with no notice")
 	}
 	requirements := rules["requirements"].([]any)
@@ -392,7 +396,7 @@ func TestTheMemberViewDoesNotAskClaimQuestions(t *testing.T) {
 		}
 	}
 	// It still arrives with the standing of the set it came from.
-	if !strings.Contains(strings.ToLower(report["notice"].(string)), "konsulta circular") {
+	if !strings.Contains(strings.ToLower(report["notice"].(string)), "circular no. 2026-0025") {
 		t.Fatal("the member report lost the notice")
 	}
 

@@ -1,4 +1,4 @@
-/* PhilHealth Konsulta Claim Helper — the local interface.
+/* PhilHealth YAKAP (formerly Konsulta) Claim Helper — the local interface.
  *
  * Every rule lives in the Go package behind /api, and the requirement set it
  * checks against lives in one editable JSON file that the Go side loads. This
@@ -81,8 +81,16 @@
 
   function rules() { return state ? state.rules : { requirements: [], serviceCategories: [] }; }
 
+  function perEncounter(req) {
+    return req.kind === "encounter_one_of" || req.kind === "encounter_date";
+  }
+
   function requirementsForMember() {
-    return rules().requirements.filter(function (req) { return req.kind !== "service_in"; });
+    return rules().requirements.filter(function (req) { return req.kind !== "service_in" && !perEncounter(req); });
+  }
+
+  function requirementsForEncounter() {
+    return rules().requirements.filter(perEncounter);
   }
 
   /* ---------- tabs ---------- */
@@ -127,7 +135,7 @@
     }
     line.appendChild(el("b", null, "Unverified: "));
     line.appendChild(document.createTextNode(
-      "this tool could not source this requirement. It is this tool's working interpretation of the Konsulta package — check it against the current PhilHealth Konsulta circular, and edit the requirement set if it is wrong."));
+      "this tool could not source this requirement. It is this tool's working interpretation of the YAKAP (formerly Konsulta) package — check it against PhilHealth Circulars 2025-0017 and 2026-0025, and edit the requirement set if it is wrong."));
     return line;
   }
 
@@ -235,6 +243,7 @@
         meta.appendChild(standingBadge(req));
         if (req.severity === "advisory") meta.appendChild(el("span", "badge skip", "advisory"));
         if (req.minAge) meta.appendChild(el("span", "badge skip", "from age " + req.minAge));
+        if (req.from) meta.appendChild(el("span", "badge skip", "encounters from " + req.from));
         field.appendChild(meta);
 
         var label = el("label", null, req.label);
@@ -250,7 +259,7 @@
             node.value = option;
             input.appendChild(node);
           });
-        } else if (req.kind === "date_not_future") {
+        } else if (req.kind === "date_not_future" || req.kind === "date_in_encounter_year") {
           input = el("input");
           input.type = "date";
         } else if (isLongAnswer(req)) {
@@ -266,7 +275,7 @@
         }
         input.id = "req-" + req.id;
         input.value = valueFor(member, req);
-        if (!(req.kind === "one_of" || req.kind === "date_not_future")) {
+        if (!(req.kind === "one_of" || input.type === "date")) {
           var holder = el("div", "inp");
           holder.appendChild(input);
           field.appendChild(holder);
@@ -350,7 +359,7 @@
   function findingNode(finding, compact) {
     var cls = "finding ";
     if (!finding.applicable) cls += "skipped";
-    else if (finding.satisfied) cls += "passed";
+    else if (finding.satisfied) cls += finding.warning ? "advisory" : "passed";
     else cls += (finding.severity === "blocking" ? "failed" : "advisory");
 
     var node = el("div", cls);
@@ -358,6 +367,7 @@
     var head = el("div", "head");
     head.appendChild(el("span", "what", finding.requirement));
     if (!finding.applicable) head.appendChild(el("span", "badge skip", "does not apply"));
+    else if (finding.satisfied && finding.warning) head.appendChild(el("span", "badge", "recorded late — does not block"));
     else if (finding.satisfied) head.appendChild(el("span", "badge ok", "recorded"));
     else if (finding.severity === "blocking") head.appendChild(el("span", "badge bad", "missing — blocks the claim"));
     else head.appendChild(el("span", "badge", "advisory"));
@@ -366,6 +376,7 @@
 
     // Never a bare cross: what exactly failed, in words.
     node.appendChild(el("p", "detail", finding.detail));
+    if (finding.warning) node.appendChild(el("p", "detail", "Late: " + finding.warning));
     if (!compact) {
       node.appendChild(sourceLine(finding));
       if (finding.help) node.appendChild(el("p", "where", finding.help));
@@ -390,7 +401,7 @@
     standing.appendChild(document.createTextNode(
       report.counts.blockingUnverified + " of the " + report.counts.applicable +
       " requirements checked here could block a claim and are ones this tool could not source. "));
-    standing.appendChild(el("b", null, "Verify this set against the current PhilHealth Konsulta circular before submitting anything."));
+    standing.appendChild(el("b", null, "Verify this set against PhilHealth Circulars 2025-0017 and 2026-0025. From 1 January 2027 the claim is the upload of each encounter through your PhilHealth-certified EMR; this tool submits nothing."));
     verdict.appendChild(standing);
     if (report.sources && report.sources.length) {
       verdict.appendChild(el("p", "standing", "Instruments quoted in this set: " + report.sources.join("; ") + "."));
@@ -400,10 +411,12 @@
     var buckets = [
       { title: "Outstanding — these block the claim", open: true,
         pick: function (f) { return f.applicable && !f.satisfied && f.severity === "blocking"; } },
+      { title: "Recorded late — these do not block", open: true,
+        pick: function (f) { return f.applicable && f.satisfied && f.warning; } },
       { title: "Worth filling in — these do not block", open: true,
         pick: function (f) { return f.applicable && !f.satisfied && f.severity === "advisory"; } },
       { title: "Satisfied", open: false,
-        pick: function (f) { return f.applicable && f.satisfied; } },
+        pick: function (f) { return f.applicable && f.satisfied && !f.warning; } },
       { title: "Does not apply to this member", open: false,
         pick: function (f) { return !f.applicable; } }
     ];
@@ -552,10 +565,61 @@
       categories.appendChild(option);
     });
 
+    drawEncounterChecks(correctingService ? correctingService.service.checks : null);
+
     if (!byId("service-date").value) byId("service-date").value = state.today;
     byId("service-date").max = state.today;
     byId("service-correction-field").hidden = !correctingService;
     byId("service-cancel").hidden = !correctingService;
+  }
+
+  // The requirements checked on each encounter (PCU check, EMR upload date)
+  // are answered on the service itself, so the form draws them from the set.
+  function drawEncounterChecks(values) {
+    var host = byId("service-checks");
+    clear(host);
+    requirementsForEncounter().forEach(function (req) {
+      var field = el("div", "reqfield " + (req.status === "cited" && req.source ? "cited" : "unverified"));
+      var meta = el("div", "meta");
+      meta.appendChild(standingBadge(req));
+      meta.appendChild(el("span", "badge skip", req.severity));
+      if (req.from) meta.appendChild(el("span", "badge skip", "encounters from " + req.from));
+      field.appendChild(meta);
+      var label = el("label", null, req.label);
+      label.setAttribute("for", "check-" + req.id);
+      field.appendChild(label);
+      var input;
+      if (req.kind === "encounter_one_of") {
+        input = el("select");
+        var blank = el("option", null, "— not recorded —");
+        blank.value = "";
+        input.appendChild(blank);
+        (req.options || []).forEach(function (option) {
+          var node = el("option", null, option);
+          node.value = option;
+          input.appendChild(node);
+        });
+      } else {
+        input = el("input");
+        input.type = "date";
+        input.max = state.today;
+      }
+      input.id = "check-" + req.id;
+      input.value = (values && values[req.id]) || "";
+      field.appendChild(input);
+      if (req.help) field.appendChild(el("p", "why", req.help));
+      if (req.status === "cited" && req.source) field.appendChild(el("p", "why", "Source: " + req.source));
+      host.appendChild(field);
+    });
+  }
+
+  function readEncounterChecks() {
+    var checks = {};
+    requirementsForEncounter().forEach(function (req) {
+      var input = byId("check-" + req.id);
+      if (input && input.value) checks[req.id] = input.value;
+    });
+    return checks;
   }
 
   function startServiceCorrection(row) {
@@ -590,7 +654,8 @@
       description: byId("service-description").value,
       quantity: parseInt(byId("service-quantity").value, 10) || 1,
       amount: byId("service-amount").value,
-      notes: byId("service-notes").value
+      notes: byId("service-notes").value,
+      checks: readEncounterChecks()
     };
     if (correctingService) {
       body.corrects = correctingService.entryId;
@@ -603,6 +668,7 @@
       byId("service-code").value = "";
       byId("service-amount").value = "";
       byId("service-notes").value = "";
+      drawEncounterChecks(null);
       flash("Entry " + saved.id + " added to the register.", "good");
       return refresh().then(function () { openMemberRecord(ref); });
     }).catch(fail);
@@ -857,7 +923,11 @@
         if (req.kind === "digits") kind += " (" + req.digits + ")";
         if (req.kind === "one_of") kind += " (" + (req.options || []).join(", ") + ")";
         if (req.kind === "service_in") kind += " (" + (req.categories || []).map(categoryLabel).join(", ") + ")";
+        if (req.kind === "encounter_one_of") kind += " (" + (req.options || []).join(", ") + ")";
         if (req.minAge) kind += " · from age " + req.minAge;
+        if (req.from) kind += " · encounters from " + req.from;
+        if (req.withinDays) kind += " · within " + req.withinDays + " calendar days";
+        if (req.renewalFrom) kind += " · renewal counts from " + req.renewalFrom + " of the year before";
         head.appendChild(el("span", "kind", kind));
         node.appendChild(head);
         if (req.help) node.appendChild(el("p", null, req.help));
@@ -869,10 +939,10 @@
     host.appendChild(el("h3", "sub", "What this tool deliberately does not hold"));
     var absent = el("ul");
     [
-      "No PhilHealth circular number. This tool quotes none, because it could not confirm one.",
-      "No package rate, per-member or otherwise. Any amount in this tool is a figure the clinic typed in.",
+      "No circular text beyond what each sourced requirement quotes: PhilHealth Circulars 2024-0013, 2025-0017 and 2026-0025 and Advisory 2025-0077 are named, read them yourself.",
+      "No capitation rate. PhilHealth pays YAKAP clinics a yearly capitation per empanelled member, not a fee per visit; any amount in this tool is a figure the clinic typed in.",
       "No benefit schedule: no list of which laboratory tests, which medicines or which screenings the package covers.",
-      "No submission file layout. The export is this tool's own format and says so in the file itself.",
+      "No submission route. From 1 January 2027 PhilHealth takes encounter data only through a PhilHealth-certified EMR (eKonsulta takes no new data after 31 December 2026); the export is this tool's own format and is not accepted in its place.",
       "No connection to PhilHealth or to anything else. The tool makes no outbound network request of any kind."
     ].forEach(function (line) { absent.appendChild(el("li", null, line)); });
     host.appendChild(absent);
@@ -906,7 +976,8 @@
       "Of its " + state.ruleCounts.total + " requirements, " + state.ruleCounts.cited +
       (state.ruleCounts.cited === 1 ? " quotes" : " quote") + " a named instrument and " +
       state.ruleCounts.unverified + " could not be sourced. " +
-      "Verify against the current PhilHealth Konsulta circular before submitting anything.";
+      "Verify against PhilHealth Circulars 2025-0017 and 2026-0025 before relying on it.";
+    drawRulesBehind();
 
     byId("facility-name").value = state.facility.name || "";
     byId("facility-accreditation").value = state.facility.accreditationNumber || "";
@@ -916,6 +987,36 @@
     drawMembers();
     drawClaims();
     drawRules();
+  }
+
+  // A clinic running its own requirement file made from an older release does
+  // not get new requirements by itself. Say which, since when, and offer to
+  // add them; never change the file without being asked.
+  function drawRulesBehind() {
+    var host = byId("rules-behind");
+    clear(host);
+    var behind = state.rulesBehind || [];
+    host.hidden = !behind.length;
+    if (!behind.length) return;
+    host.appendChild(el("strong", null, "Your own requirement set (" + state.rulesSource + ", version " +
+      rules().version + ") lacks " + plural(behind.length, "requirement", "requirements") +
+      " that the built-in set (" + state.shippedVersion + ") has. Claims are being checked without them."));
+    var list = el("ul");
+    behind.forEach(function (req) {
+      list.appendChild(el("li", null, req.label + (req.from ? " — applies to encounters from " + req.from : "") +
+        (req.source ? ". Source: " + req.source : "")));
+    });
+    host.appendChild(list);
+    var button = el("button", "btn primary small", "Add these to my requirement set");
+    button.type = "button";
+    button.addEventListener("click", function () {
+      api("POST", "/api/rules/adopt").then(function (result) {
+        flash("Added " + plural(result.added, "requirement", "requirements") + ". Your file as it was is kept at " + result.backup + ".", "good");
+        return refresh();
+      }).catch(fail);
+    });
+    host.appendChild(button);
+    host.appendChild(el("p", "hint", "Nothing already in your file changes, and a copy of the file as it is now is kept beside it."));
   }
 
   function refresh() {

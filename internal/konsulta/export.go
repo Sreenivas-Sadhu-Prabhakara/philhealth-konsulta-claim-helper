@@ -19,7 +19,7 @@ const (
 	PackageFormat        = "openmsme.konsulta-claim-package"
 	PackageFormatVersion = "1"
 
-	packageDisclaimer = "This file is this tool's own export format. It is NOT a PhilHealth submission file and no part of it is a PhilHealth-specified layout. It is a complete copy of what this clinic entered, exported so that it can be checked, kept, or handed to whoever prepares the actual submission in PhilHealth's own form. The requirement set this package was checked against is this tool's working interpretation: verify it against the current PhilHealth Konsulta circular before submitting anything."
+	packageDisclaimer = "This file is this tool's own export format. It is NOT a PhilHealth submission file and no part of it is a PhilHealth-specified layout. It is a complete copy of what this clinic entered, exported so that it can be checked, kept, or handed to whoever prepares the actual submission in PhilHealth's own form. The requirement set this package was checked against is this tool's working interpretation: verify it against PhilHealth Circulars 2025-0017 and 2026-0025 (YAKAP, formerly Konsulta). From 1 January 2027 PhilHealth takes each encounter's health data only through a PhilHealth-certified EMR, and that upload is the claim: this file is not accepted in its place."
 )
 
 // PackagedService is one service as claimed, with the register reference it
