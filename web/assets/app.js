@@ -367,7 +367,7 @@
     var head = el("div", "head");
     head.appendChild(el("span", "what", finding.requirement));
     if (!finding.applicable) head.appendChild(el("span", "badge skip", "does not apply"));
-    else if (finding.satisfied && finding.warning) head.appendChild(el("span", "badge", "recorded late — does not block"));
+    else if (finding.satisfied && finding.warning) head.appendChild(el("span", "badge", "recorded, with a note — does not block"));
     else if (finding.satisfied) head.appendChild(el("span", "badge ok", "recorded"));
     else if (finding.severity === "blocking") head.appendChild(el("span", "badge bad", "missing — blocks the claim"));
     else head.appendChild(el("span", "badge", "advisory"));
@@ -376,7 +376,7 @@
 
     // Never a bare cross: what exactly failed, in words.
     node.appendChild(el("p", "detail", finding.detail));
-    if (finding.warning) node.appendChild(el("p", "detail", "Late: " + finding.warning));
+    if (finding.warning) node.appendChild(el("p", "detail", "Note: " + finding.warning));
     if (!compact) {
       node.appendChild(sourceLine(finding));
       if (finding.help) node.appendChild(el("p", "where", finding.help));
@@ -411,7 +411,7 @@
     var buckets = [
       { title: "Outstanding — these block the claim", open: true,
         pick: function (f) { return f.applicable && !f.satisfied && f.severity === "blocking"; } },
-      { title: "Recorded late — these do not block", open: true,
+      { title: "Recorded, with a note — these do not block", open: true,
         pick: function (f) { return f.applicable && f.satisfied && f.warning; } },
       { title: "Worth filling in — these do not block", open: true,
         pick: function (f) { return f.applicable && !f.satisfied && f.severity === "advisory"; } },

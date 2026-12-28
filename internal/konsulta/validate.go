@@ -31,8 +31,9 @@ type Finding struct {
 	// Detail says what specifically failed, or why the requirement does not
 	// apply. It never repeats the value of a requirement marked sensitive.
 	Detail string `json:"detail"`
-	// Warning is set on a satisfied finding when the thing was done but not
-	// on time — an upload after its deadline. It never blocks a claim.
+	// Warning is set on a satisfied finding that the clinic still has to
+	// read: an upload after its deadline, or a slip that counts only if it
+	// was the kind the rule needs. It never blocks a claim.
 	Warning    string `json:"warning,omitempty"`
 	Satisfied  bool   `json:"satisfied"`
 	Applicable bool   `json:"applicable"`
@@ -287,7 +288,7 @@ func checkEncounters(req Requirement, services []Service, asOf Date) (bool, stri
 			case parsed.After(asOf):
 				gaps = append(gaps, fmt.Sprintf("%s: recorded as %s, which is after %s", encounterName(s), parsed, asOf))
 			case req.WithinDays > 0 && parsed.After(due):
-				late = append(late, fmt.Sprintf("%s: recorded as %s, %s after the limit of %s", encounterName(s), parsed, days(DaysBetween(due, parsed)), due))
+				late = append(late, fmt.Sprintf("%s: late, recorded as %s, %s after the limit of %s", encounterName(s), parsed, days(DaysBetween(due, parsed)), due))
 			}
 		}
 	}
@@ -307,8 +308,54 @@ func check(req Requirement, member Member, services []Service, rules *Rules, asO
 	if req.PerEncounter() {
 		return checkEncounters(req, services, asOf)
 	}
+	if req.Kind == KindDateInEncounterYear {
+		return checkInEncounterYear(req, valueOf(member, req), services, asOf)
+	}
 	ok, detail := checkOne(req, member, services, rules, asOf)
 	return ok, detail, ""
+}
+
+// checkInEncounterYear checks a member date that has to fall in the calendar
+// year of the latest encounter it covers: a document valid for one calendar
+// year. A date in the previous year's renewal window counts, with a note.
+func checkInEncounterYear(req Requirement, value string, services []Service, asOf Date) (bool, string, string) {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return false, "no date is recorded", ""
+	}
+	parsed, err := ParseDate(trimmed)
+	if err != nil {
+		return false, fmt.Sprintf("%s is not a date in YYYY-MM-DD form", shown(req, trimmed)), ""
+	}
+	if parsed.After(asOf) {
+		return false, fmt.Sprintf("dated %s, which is after %s", parsed, asOf), ""
+	}
+	// The year that matters is the latest encounter's: a document valid
+	// for one calendar year has to be that year's.
+	year := asOf.Year
+	if encounters := encountersFrom(req, services); len(encounters) > 0 {
+		year = encounters[0].Date.Year
+		for _, s := range encounters {
+			if s.Date.Year > year {
+				year = s.Date.Year
+			}
+		}
+	}
+	if req.RenewalFrom != "" && parsed.Year == year-1 {
+		opens := MustParseDate(fmt.Sprintf("%04d-%s", year-1, req.RenewalFrom))
+		if !parsed.Before(opens) {
+			// One date cannot say whether this slip renewed the member for
+			// the next year or empanelled them for the first time, which
+			// lasts only to 31 December (PC 2026-0025 V.B.2.j, item k.2).
+			return true, fmt.Sprintf("dated %s, in the renewal window that opens on %s, so counted for %d", parsed, opens, year),
+				fmt.Sprintf("this slip counts for %d only if it was signed to keep or move the member's empanelment for %d. A first empanelment signed between %s and %d-12-31 lasts only to %d-12-31 (Circular 2026-0025, Section V.B.2.j, item k.2 as printed): if that is what this slip was, record the date of the %d one.",
+					year, year, opens, year-1, year-1, year)
+		}
+	}
+	if parsed.Year != year {
+		return false, fmt.Sprintf("dated %s, but it has to be renewed every calendar year and the latest encounter here is in %d; record the date of the %d one", parsed, year, year), ""
+	}
+	return true, fmt.Sprintf("dated %s, in %d", parsed, year), ""
 }
 
 func checkOne(req Requirement, member Member, services []Service, rules *Rules, asOf Date) (bool, string) {
@@ -380,38 +427,6 @@ func checkOne(req Requirement, member Member, services []Service, rules *Rules, 
 		}
 		return true, fmt.Sprintf("dated %s", parsed)
 
-	case KindDateInEncounterYear:
-		if trimmed == "" {
-			return false, "no date is recorded"
-		}
-		parsed, err := ParseDate(trimmed)
-		if err != nil {
-			return false, fmt.Sprintf("%s is not a date in YYYY-MM-DD form", shown(req, trimmed))
-		}
-		if parsed.After(asOf) {
-			return false, fmt.Sprintf("dated %s, which is after %s", parsed, asOf)
-		}
-		// The year that matters is the latest encounter's: a document valid
-		// for one calendar year has to be that year's.
-		year := asOf.Year
-		if encounters := encountersFrom(req, services); len(encounters) > 0 {
-			year = encounters[0].Date.Year
-			for _, s := range encounters {
-				if s.Date.Year > year {
-					year = s.Date.Year
-				}
-			}
-		}
-		if req.RenewalFrom != "" && parsed.Year == year-1 {
-			opens := MustParseDate(fmt.Sprintf("%04d-%s", year-1, req.RenewalFrom))
-			if !parsed.Before(opens) {
-				return true, fmt.Sprintf("dated %s, in the renewal window that opens on %s, so counted for %d", parsed, opens, year)
-			}
-		}
-		if parsed.Year != year {
-			return false, fmt.Sprintf("dated %s, but it has to be renewed every calendar year and the latest encounter here is in %d; record the date of the %d one", parsed, year, year)
-		}
-		return true, fmt.Sprintf("dated %s, in %d", parsed, year)
 	}
 
 	// Rules.Check refuses an unknown kind when the file is loaded, so this is

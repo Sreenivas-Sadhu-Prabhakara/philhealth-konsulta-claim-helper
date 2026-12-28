@@ -114,6 +114,33 @@ func TestEmpanelmentSlipHasToBeThisYears(t *testing.T) {
 	}
 }
 
+// A slip signed from 1 October counts for the next year only when it was a
+// retention or transfer for that year: a first empanelment made in the fourth
+// quarter lasts to 31 December (PC 2026-0025 V.B.2.j, item k.2 as printed).
+// One date cannot tell the two apart, so the finding must not read as a plain
+// pass: it carries a note that names the case.
+func TestASlipFromTheRenewalWindowCarriesTheFirstEmpanelmentCaveat(t *testing.T) {
+	rules := shippedRules(t)
+	member := completeMember()
+	member.Answers["firstEncounterDate"] = "2026-11-05"
+	member.Answers["yakapEmpanelment"] = "2026-11-05"
+	checks := pcuDone()
+	checks["ehrUploaded"] = "2027-01-05"
+	report := Validate(rules, member, []Service{serviceOn("2027-01-05", checks)}, MustParseDate("2027-01-10"))
+	f := findingFor(t, report, "yakapEmpanelment")
+	if !f.Satisfied || !strings.Contains(f.Warning, "lasts only to 2026-12-31") || !strings.Contains(f.Warning, "2027") {
+		t.Fatalf("a slip from the renewal window read as a plain pass: %+v", f)
+	}
+	if !report.Complete || report.Counts.Warnings != 1 {
+		t.Fatalf("complete = %v, warnings = %d; the note must not block", report.Complete, report.Counts.Warnings)
+	}
+	// A slip of the encounter's own year carries no note.
+	member.Answers["yakapEmpanelment"] = "2027-01-05"
+	if f := findingFor(t, Validate(rules, member, []Service{serviceOn("2027-01-05", checks)}, MustParseDate("2027-01-10")), "yakapEmpanelment"); !f.Satisfied || f.Warning != "" {
+		t.Fatalf("this year's slip: %+v", f)
+	}
+}
+
 func TestUploadDeadlineAppliesFromFirstJanuary2027(t *testing.T) {
 	rules := shippedRules(t)
 	member := completeMember()

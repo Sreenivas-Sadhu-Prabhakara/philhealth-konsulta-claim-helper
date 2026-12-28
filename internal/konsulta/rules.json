@@ -145,10 +145,10 @@
       "kind": "date_in_encounter_year",
       "severity": "blocking",
       "status": "cited",
-      "source": "PhilHealth Circular No. 2025-0017, Sections V.E.1.b.2 and VI.B (MCA after the FPE, required from 1 January 2026); Advisory No. 2025-0077 of 23 December 2025; Circular No. 2026-0025, Sections V.A.2.e and V.B.2.g (valid for one calendar year, renewed every year, retention from 1 October)",
+      "source": "PhilHealth Circular No. 2025-0017, Sections V.E.1.b.2 and VI.B (MCA after the FPE, required from 1 January 2026); Advisory No. 2025-0077 of 23 December 2025; Circular No. 2026-0025, Sections V.A.2.e, V.B.2.g and V.B.2.j (valid for one calendar year, renewed every year, retention from 1 October; a first empanelment in the fourth quarter lasts to 31 December)",
       "from": "2026-01-01",
       "renewalFrom": "10-01",
-      "help": "Signed after the first patient encounter. A YES/MCA is valid for one calendar year and has to be renewed every year to keep the member empanelled with your clinic, so the date has to fall in the calendar year of the latest encounter, or on or after 1 October of the year before it, when retention for the next year may begin. When you renew, correct this date to the new slip's: the old date stays in the register trail. Encounters before 1 January 2026 are judged without it."
+      "help": "Signed after the first patient encounter. A YES/MCA is valid for one calendar year and has to be renewed every year to keep the member empanelled with your clinic, so the date has to fall in the calendar year of the latest encounter, or on or after 1 October of the year before it, when retention for the next year may begin. A slip from that window is counted with a note, because only a renewal or transfer signed then covers the next year: a first empanelment signed between 1 October and 31 December lasts only to 31 December (Circular 2026-0025, Section V.B.2.j, item k.2 as printed). When you renew, correct this date to the new slip's: the old date stays in the register trail. Encounters before 1 January 2026 are judged without it."
     },
     {
       "id": "privacyConsent",
